@@ -8,6 +8,7 @@ import { player } from '../lib/player';
 import { deleteStyle, exportStyle, importStyle, saveStyleAs, updateSavedStyle } from '../lib/actions';
 import { ColorField, Group, Icon, Segmented, Select, Slider, Toggle } from './controls';
 import { LyricsEditor } from './LyricsEditor';
+import { MAX_BPM, MIN_BPM } from '@shared/tempo';
 
 const BUNDLED_FONTS = ['Noto Serif HK', 'Noto Sans HK', 'Outfit'];
 
@@ -218,7 +219,6 @@ function LyricsLook() {
 function CountdownPanel() {
   const t = useT();
   const cd = useStore((s) => s.project.style.countdown);
-  const tempo = useStore((s) => s.project.tempo);
   const up = (patch: Partial<typeof cd>, key: string): void => updateStyle((s) => ({ ...s, countdown: { ...s.countdown, ...patch } }), 'cd-' + key);
   return (
     <>
@@ -233,9 +233,7 @@ function CountdownPanel() {
           ]}
           onChange={(v) => up({ mode: v }, 'mode')}
         />
-        {cd.mode === 'beats' && (
-          <p className={tempo ? 'hint one-line' : 'hint clamp-2'}>{tempo ? t('Following the detected tempo, {bpm} BPM.', { bpm: tempo.bpm }) : t('No tempo yet. Run Analyse, or the dots fall back to seconds.')}</p>
-        )}
+        {cd.mode === 'beats' && <TempoFields />}
         {cd.mode === 'seconds' && <Slider label={t('Seconds per dot')} value={cd.interval} min={0.25} max={3} step={0.05} digits={2} unit="s" onChange={(v) => up({ interval: v }, 'int')} />}
         <Slider label={t('Dots')} value={cd.count} min={1} max={8} onChange={(v) => up({ count: Math.round(v) }, 'n')} />
         <Slider label={t('Only after a pause of')} value={cd.minGap} min={1} max={20} step={0.5} digits={1} unit="s" onChange={(v) => up({ minGap: v }, 'gap')} />
@@ -247,6 +245,46 @@ function CountdownPanel() {
         <Slider label={t('Space between dots')} value={cd.dotSpacing} min={0} max={120} unit="px" onChange={(v) => up({ dotSpacing: v }, 'sp')} />
         <Slider label={t('Space above the line')} value={cd.gapAboveLine} min={0} max={200} unit="px" onChange={(v) => up({ gapAboveLine: v }, 'above')} />
       </Group>
+    </>
+  );
+}
+
+/** Where the beat count comes from: the tempo Analyse found, or one typed in. */
+function TempoFields() {
+  const t = useT();
+  const detected = useStore((s) => s.project.tempo);
+  const mode = useStore((s) => s.project.tempoMode ?? 'detected');
+  const manual = useStore((s) => s.project.manualTempo);
+  const commit = useStore((s) => s.commit);
+  const current = manual ?? { bpm: detected?.bpm ?? 120, firstBeat: detected?.beats[0] ?? 0 };
+  const setManual = (patch: Partial<typeof current>, key: string): void =>
+    commit((p) => ({ ...p, tempoMode: 'manual', manualTempo: { ...current, ...patch } }), { key: 'tempo-' + key });
+  return (
+    <>
+      <Segmented
+        label={t('Tempo')}
+        value={mode}
+        options={[
+          { value: 'detected', label: t('Auto-Detect') },
+          { value: 'manual', label: t('Manual') }
+        ]}
+        onChange={(v) => commit((p) => ({ ...p, tempoMode: v, manualTempo: v === 'manual' ? current : p.manualTempo }), { key: 'tempo-mode' })}
+      />
+      {mode === 'detected' ? (
+        <p className={detected ? 'hint one-line' : 'hint clamp-2'}>
+          {detected ? t('Following the detected tempo, {bpm} BPM.', { bpm: detected.bpm }) : t('No tempo yet. Run Analyse, or the dots fall back to seconds.')}
+        </p>
+      ) : (
+        <>
+          <Slider label={t('Tempo (BPM)')} value={current.bpm} min={MIN_BPM} max={MAX_BPM} step={0.1} digits={1} onChange={(v) => setManual({ bpm: Math.min(MAX_BPM, Math.max(MIN_BPM, v)) }, 'bpm')} />
+          <div className="first-beat">
+            <Slider label={t('First Beat')} value={current.firstBeat} min={0} max={Math.max(10, Math.ceil(current.firstBeat))} step={0.01} digits={2} unit="s" onChange={(v) => setManual({ firstBeat: Math.max(0, v) }, 'first')} />
+            <button className="btn small w-120" title={t('Use the playhead position as the first beat')} onClick={() => setManual({ firstBeat: Math.round(player.now() * 100) / 100 }, 'first')}>
+              {t('Use Playhead')}
+            </button>
+          </div>
+        </>
+      )}
     </>
   );
 }

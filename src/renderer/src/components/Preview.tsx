@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { activeTempo } from '@shared/tempo';
 import { MeasureCache, planLines, renderOverlay, type LogoImage } from '@shared/render';
 import { fontString } from '@shared/render';
 import { lineText } from '@shared/lyrics';
@@ -56,7 +57,8 @@ export function Preview() {
   const [box, setBox] = useState({ w: 640, h: 360 });
   const fontVer = useLyricFont();
   const logo = useLogoImage(project.style.logo.enabled ? project.style.logo.imagePath : null);
-  const plan = useMemo(() => planLines(project.lyrics, project.style, project.tempo), [project.lyrics, project.style, project.tempo]);
+  const tempo = useMemo(() => activeTempo(project), [project.tempo, project.tempoMode, project.manualTempo, project.duration]); // eslint-disable-line react-hooks/exhaustive-deps
+  const plan = useMemo(() => planLines(project.lyrics, project.style, tempo), [project.lyrics, project.style, tempo]);
   const aspect = project.video ? project.video.width / project.video.height : project.background.width / project.background.height;
 
   useEffect(() => {

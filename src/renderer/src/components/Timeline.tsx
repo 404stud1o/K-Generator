@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Line, Word } from '@shared/types';
 import { lineEnd, lineStart } from '@shared/lyrics';
+import { activeTempo } from '@shared/tempo';
 import { useStore } from '../lib/store';
 import { useT } from '../lib/i18n';
 import { fmtTime } from '../lib/api';
@@ -26,8 +27,11 @@ const css = (name: string): string => getComputedStyle(document.documentElement)
 export function Timeline() {
   const t = useT();
   const lines = useStore((s) => s.project.lyrics);
-  const tempo = useStore((s) => s.project.tempo);
+  const detected = useStore((s) => s.project.tempo);
+  const tempoMode = useStore((s) => s.project.tempoMode);
+  const manualTempo = useStore((s) => s.project.manualTempo);
   const duration = useStore((s) => s.project.duration);
+  const tempo = useMemo(() => activeTempo({ tempo: detected, tempoMode, manualTempo, duration }), [detected, tempoMode, manualTempo, duration]);
   const tracks = useStore((s) => s.project.tracks);
   const selWord = useStore((s) => s.selectedWord);
   const canvas = useRef<HTMLCanvasElement>(null);

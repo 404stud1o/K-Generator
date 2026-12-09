@@ -1,4 +1,5 @@
 import { compareVersions } from '../src/shared/version';
+import { activeTempo, beatGrid } from '../src/shared/tempo';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MixedFFT, hann, stft, istft, onsetEnvelope, estimateTempo, trackBeats } from '../src/main/analysis/dsp';
@@ -156,4 +157,13 @@ test('compareVersions orders release tags', () => {
   assert.equal(compareVersions('0.1.0', '0.0.9'), 1);
   assert.equal(compareVersions('1.0.0', '1.0.0'), 0);
   assert.equal(compareVersions('0.0.1', 'v0.0.10'), -1);
+});
+
+test('manual tempo builds a beat grid through the first beat', () => {
+  const g = beatGrid(120, 1.25, 4);
+  assert.deepEqual(g, [0.25, 0.75, 1.25, 1.75, 2.25, 2.75, 3.25, 3.75]);
+  const p = { tempo: { bpm: 99, beats: [1] }, tempoMode: 'manual' as const, manualTempo: { bpm: 60, firstBeat: 0.5 }, duration: 3 };
+  assert.equal(activeTempo(p)!.bpm, 60);
+  assert.deepEqual(activeTempo(p)!.beats.slice(0, 3), [0.5, 1.5, 2.5]);
+  assert.equal(activeTempo({ ...p, tempoMode: 'detected' })!.bpm, 99);
 });

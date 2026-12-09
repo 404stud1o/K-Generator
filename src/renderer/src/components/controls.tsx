@@ -31,6 +31,11 @@ export function Slider(props: {
   const [text, setText] = useState(value.toFixed(digits));
   useEffect(() => setText(value.toFixed(digits)), [value, digits]);
   const pct = ((value - min) / (max - min)) * 100;
+  const commitText = (): void => {
+    const v = Number(text);
+    if (!Number.isFinite(v)) setText(value.toFixed(digits));
+    else if (v !== value) onChange(Math.min(max * 4, Math.max(min, v)));
+  };
   return (
     <div className="slider" title={hint}>
       <div className="slider-top">
@@ -41,13 +46,13 @@ export function Slider(props: {
             value={text}
             inputMode="decimal"
             onChange={(e) => setText(e.target.value)}
-            onBlur={() => {
-              const v = Number(text);
-              if (Number.isFinite(v)) onChange(Math.min(max * 4, Math.max(min, v)));
-              else setText(value.toFixed(digits));
-            }}
+            onBlur={commitText}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+              // Enter applies the number straight away, then leaves the box
+              if (e.key === 'Enter') {
+                commitText();
+                (e.target as HTMLInputElement).blur();
+              }
             }}
             aria-label={label}
           />

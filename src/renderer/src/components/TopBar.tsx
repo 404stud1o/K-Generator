@@ -55,36 +55,39 @@ export function TopBar() {
         <button className="btn ghost w-88" onClick={() => void openProject()}>
           <Icon name="folder" /> {t('Open')}
         </button>
-        <button className="btn ghost icon-only" aria-label={t('Recent Projects')} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-          <Icon name="dots" />
-        </button>
-        {menu && (
-          <div className="menu" role="menu">
-            <div className="menu-title">{t('Recent Projects')}</div>
-            {recent.length === 0 && <div className="menu-empty">{t('Projects you save show up here.')}</div>}
-            {recent.map((r) => (
-              <button
-                key={r.path}
-                role="menuitem"
-                className="menu-item"
-                title={r.path}
-                onClick={() => {
-                  setMenu(false);
-                  void openProjectAt(r.path);
-                }}
-              >
-                {r.name}
-              </button>
-            ))}
-            <div className="menu-sep" />
-            <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); void saveProject(true); }}>
-              {t('Save as…')}
-            </button>
-          </div>
-        )}
         <button className="btn ghost w-88" onClick={() => void saveProject()}>
           <Icon name="save" /> {t('Save')}
         </button>
+        {/* recent projects and Save as, next to Save */}
+        <span className="menu-anchor">
+          <button className="btn ghost icon-only" aria-label={t('Recent Projects')} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+            <Icon name="dots" />
+          </button>
+          {menu && (
+            <div className="menu" role="menu">
+              <div className="menu-title">{t('Recent Projects')}</div>
+              {recent.length === 0 && <div className="menu-empty">{t('Projects you save show up here.')}</div>}
+              {recent.map((r) => (
+                <button
+                  key={r.path}
+                  role="menuitem"
+                  className="menu-item"
+                  title={r.path}
+                  onClick={() => {
+                    setMenu(false);
+                    void openProjectAt(r.path);
+                  }}
+                >
+                  {r.name}
+                </button>
+              ))}
+              <div className="menu-sep" />
+              <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); void saveProject(true); }}>
+                {t('Save as…')}
+              </button>
+            </div>
+          )}
+        </span>
         <span className="divider" />
         <button className="btn ghost icon-only" disabled={!canUndo} onClick={() => useStore.getState().undo()} aria-label={t('Undo')} title={t('Undo') + ' (Ctrl+Z)'}>
           <Icon name="undo" />

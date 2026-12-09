@@ -167,7 +167,11 @@ export interface Project {
   tracks: AudioTrack[];
   masterGainDb: number;
   lyrics: Line[];
+  /** the tempo found by Analyse */
   tempo: Tempo | null;
+  /** 'manual' uses manualTempo instead of the detected tempo (absent in older projects: detected) */
+  tempoMode?: 'detected' | 'manual';
+  manualTempo?: { bpm: number; firstBeat: number } | null;
   style: StyleProfile;
   duration: number;
 }

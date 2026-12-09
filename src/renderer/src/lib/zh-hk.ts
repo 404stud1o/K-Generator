@@ -348,4 +348,11 @@ export const ZH_HK: Record<string, string> = {
   'Resize the timeline': '調整時間線高度',
   'Type the letters to choose. Esc goes back, Alt leaves.': '輸入字母以選擇。按 Esc 返回，按 Alt 離開。',
   'Type the letters to choose. Esc goes back, Option leaves.': '輸入字母以選擇。按 Esc 返回，按 Option 離開。',
+  // manual tempo
+  Tempo: '節拍速度',
+  Manual: '手動',
+  'Tempo (BPM)': '速度 (BPM)',
+  'First Beat': '第一拍',
+  'Use Playhead': '使用播放位置',
+  'Use the playhead position as the first beat': '以目前播放位置作為第一拍',
 };

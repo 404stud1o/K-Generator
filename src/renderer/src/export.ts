@@ -5,6 +5,7 @@ import './fonts';
 import { MeasureCache, activeRanges, fontString, planLines, renderOverlay, type LogoImage } from '@shared/render';
 import { lineText } from '@shared/lyrics';
 import type { ExportJob } from '@shared/types';
+import { activeTempo } from '@shared/tempo';
 
 type NodeRequire = (m: string) => unknown;
 const req = (window as unknown as { require: NodeRequire }).require;
@@ -30,7 +31,7 @@ async function main(): Promise<void> {
   await document.fonts.load(fontString(style.lyrics, 60), text);
   await document.fonts.ready;
   const logo = style.logo.enabled && style.logo.imagePath ? await loadImage(style.logo.imagePath) : null;
-  const plan = planLines(project.lyrics, style, project.tempo);
+  const plan = planLines(project.lyrics, style, activeTempo(project));
   const ranges = activeRanges(plan, style.logo, !!logo, duration);
   const cache = new MeasureCache();
   const canvas = document.createElement('canvas');
