@@ -371,4 +371,8 @@ export const ZH_HK: Record<string, string> = {
   'Cleared {size}.': '已清除 {size}。',
   'Working files (preview copies, decoded audio and isolated vocals) take {total}. {free} of that is no longer used.': '工作檔案（預覽副本、解碼音訊及分離人聲）佔用 {total}，其中 {free} 已不再使用。',
   'Working files (preview copies, decoded audio and isolated vocals).': '工作檔案（預覽副本、解碼音訊及分離人聲）。',
+  // what's new
+  "What's New": '最新消息',
+  'Version {v}': '版本 {v}',
+  'All Releases on GitHub': '在 GitHub 查看所有版本',
 };

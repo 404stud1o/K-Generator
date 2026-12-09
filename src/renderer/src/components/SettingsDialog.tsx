@@ -6,6 +6,7 @@ import { DEFAULT_THEME, THEME_PRESETS, applyTheme, type Appearance, type Surface
 import { ColorField, Icon, Segmented, Select, Slider, Toggle } from './controls';
 import { checkNow, restartToUpdate, startDownload, useUpdate } from '../lib/updates';
 import { ask } from '../lib/prompt';
+import { showWhatsNew } from '../lib/whatsnew';
 import type { ExportDefaults } from '@shared/types';
 import { AUDIO_CODECS, CONTAINERS, FPS_OPTIONS, HEIGHTS, VIDEO_CODECS, container, isAudioOnly } from '@shared/formats';
 import { FACTORY_DEFAULTS, fixCombo } from '../lib/exportPrefs';
@@ -217,6 +218,9 @@ export function SettingsDialog() {
             </span>
             <span className="hint one-line">© 2026, 404 Studio.</span>
           </div>
+          <button className="btn small w-120" onClick={() => showWhatsNew()}>
+            {t("What's New")}
+          </button>
         </section>
       </div>
       <footer>

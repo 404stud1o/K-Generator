@@ -33,6 +33,8 @@ export interface SettingsData {
   exportDefaults: Partial<ExportDefaults>;
   checkUpdates: boolean;
   savedProjects?: Record<string, string>;
+  /** the version whose What's New was last shown (or the first version used) */
+  lastSeenVersion?: string;
 }
 
 const api = {

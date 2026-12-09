@@ -1,0 +1,27 @@
+name: Release notes
+
+# Keeps every published release's text in step with CHANGELOG.md, so editing the
+# changelog also fixes the notes of releases that are already out.
+on:
+  push:
+    branches: [main]
+    paths: ['CHANGELOG.md', '.github/release-footer.md', '.github/scripts/release-notes.mjs']
+  workflow_dispatch:
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # actions/checkout cannot fetch SHA-256 repositories, so clone directly
+      - name: Check out
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" .
+      - name: Update each release
+        run: |
+          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName'); do
+            node .github/scripts/release-notes.mjs "$tag" notes.md
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+          done

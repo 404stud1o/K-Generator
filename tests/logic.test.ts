@@ -1,4 +1,6 @@
 import { compareVersions } from '../src/shared/version';
+import { parseChangelog } from '../src/shared/changelog';
+import { readFileSync } from 'node:fs';
 import { activeTempo, beatGrid } from '../src/shared/tempo';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -178,4 +180,12 @@ test('older built-in style names are brought up to date', () => {
   assert.equal(withCurrentName(old).name, 'FITTO Karaoke Style');
   assert.equal(withCurrentName({ ...old, id: 'mine', name: 'My look' }).name, 'My look');
   assert.equal(safeFileName('A/B: C?'), 'A B C');
+});
+
+test('the changelog has an entry for the current version', () => {
+  const log = parseChangelog(readFileSync('CHANGELOG.md', 'utf8'));
+  const version = JSON.parse(readFileSync('package.json', 'utf8')).version as string;
+  const entry = log.find((e) => e.version === version);
+  assert.ok(entry, `CHANGELOG.md needs a "## ${version} (date)" section`);
+  assert.ok(entry!.items.length > 0);
 });

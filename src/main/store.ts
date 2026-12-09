@@ -15,6 +15,8 @@ export interface Settings {
   checkUpdates: boolean;
   /** saved projects by id, so their working files are never cleared */
   savedProjects?: Record<string, string>;
+  /** the version whose What's New was last shown (or the first version used) */
+  lastSeenVersion?: string;
 }
 
 const DEFAULT_SETTINGS: Settings = { locale: 'en-GB', recent: [], lastExport: {}, analysisLanguage: 'yue', themeColor: '#7AC3EC', appearance: 'dark', surface: 'tinted', exportDefaults: {}, checkUpdates: true };

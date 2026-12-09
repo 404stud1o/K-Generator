@@ -2395,3 +2395,38 @@ input[type='range']:active::-webkit-slider-thumb {
     animation: none;
   }
 }
+
+/* ---------- what's new ---------- */
+
+.whats-new .wn-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.whats-new .wn-text {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.whats-new .wn-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ink);
+  line-height: 19px;
+}
+
+.whats-new .wn-list li::marker {
+  color: var(--sung-hi);
+}
+
+.whats-new code {
+  font-size: 12px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--well);
+}

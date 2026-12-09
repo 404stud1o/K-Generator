@@ -6,6 +6,8 @@ import { player } from './lib/player';
 import { confirmDiscard, newProject, openProject, refreshStyles, saveProject } from './lib/actions';
 import { useLayout } from './lib/layout';
 import { watchUpdates } from './lib/updates';
+import { whatsNewAfterUpdate } from './lib/whatsnew';
+import { WhatsNewDialog } from './components/WhatsNewDialog';
 import { TopBar } from './components/TopBar';
 import { MediaPanel } from './components/MediaPanel';
 import { Preview } from './components/Preview';
@@ -45,6 +47,7 @@ function useBoot(): void {
       if (useStore.getState().tasks[task]) st.setTask(task, { stage: p.stage ?? '', fraction: p.fraction, detail: p.detail });
     });
     const offUpdates = watchUpdates();
+    void whatsNewAfterUpdate().catch(() => undefined);
     return () => {
       offClose();
       offProgress();
@@ -193,6 +196,7 @@ export function App() {
       </div>
       <ExportDialog />
       <SettingsDialog />
+      <WhatsNewDialog />
       <PromptDialog />
       <Toasts />
       <KeyTips />
