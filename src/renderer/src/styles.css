@@ -2529,7 +2529,6 @@ input[type='range']:active::-webkit-slider-thumb {
 .style-head .slider-label {
   font-size: 14px;
   font-weight: 700;
-  color: var(--ink);
 }
 
 .style-head.exit {
