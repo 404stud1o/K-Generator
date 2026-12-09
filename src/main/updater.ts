@@ -107,7 +107,8 @@ export async function downloadUpdate(): Promise<void> {
 /** quits and runs the downloaded installer; the renderer has already asked about unsaved work */
 export async function installUpdate(): Promise<void> {
   if (current.state !== 'ready') return;
-  (await getUpdater()).quitAndInstall(false, true);
+  // quiet install (no setup wizard), then open the new version
+  (await getUpdater()).quitAndInstall(true, true);
 }
 
 export function updateState(): UpdateState {
