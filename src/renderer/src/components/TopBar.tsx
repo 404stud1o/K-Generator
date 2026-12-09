@@ -4,7 +4,7 @@ import { useT } from '../lib/i18n';
 import { kg } from '../lib/api';
 import { newProject, openProject, openProjectAt, saveProject } from '../lib/actions';
 import { Icon } from './controls';
-import appIcon from '../../../../assets/brand/app-icon.png';
+import appIcon from '../../../../assets/brand/K-Gen-icon.png';
 
 export function TopBar() {
   const t = useT();

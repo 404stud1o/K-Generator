@@ -24,14 +24,14 @@ extraResources:
     to: bin/${platform}-${arch}
   - from: resources/models
     to: models
-  - from: assets/brand/app-icon.png
+  - from: assets/brand/K-Gen-icon.png
     to: app-icon.png
 
 win:
   target:
     - target: nsis
       arch: [x64]
-  icon: assets/brand/app-icon.png
+  icon: assets/brand/K-Gen-icon.png
   files:
     - out/**
     - package.json
@@ -52,7 +52,7 @@ nsis:
 mac:
   target:
     - target: dmg
-  icon: assets/brand/app-icon.png
+  icon: assets/brand/K-Gen-icon.png
   category: public.app-category.video
   identity: null
   hardenedRuntime: false

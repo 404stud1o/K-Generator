@@ -25,9 +25,9 @@ let closeAsked = false;
 let closeFallback: ReturnType<typeof setTimeout> | undefined;
 const aborts = new Map<string, AbortController>();
 
+/** the K-Gen logo with transparent corners (assets/brand/K-Gen-icon.png, copied to resources as app-icon.png) */
 function iconPath(): string {
-  const base = app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'assets', 'brand');
-  return join(base, 'app-icon.png');
+  return app.isPackaged ? join(process.resourcesPath, 'app-icon.png') : join(app.getAppPath(), 'assets', 'brand', 'K-Gen-icon.png');
 }
 
 function createWindow(): void {
