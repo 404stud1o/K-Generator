@@ -2485,7 +2485,7 @@ input[type='range']:active::-webkit-slider-thumb {
 /* a label, a typed time and a set-to-playhead diamond, like an editor's inspector row */
 .time-field {
   display: grid;
-  grid-template-columns: auto 64px 20px;
+  grid-template-columns: auto 72px 20px;
   align-items: center;
   gap: 4px;
 }
