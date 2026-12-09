@@ -32,6 +32,7 @@ export interface SettingsData {
   surface: 'tinted' | 'neutral';
   exportDefaults: Partial<ExportDefaults>;
   checkUpdates: boolean;
+  savedProjects?: Record<string, string>;
 }
 
 const api = {
@@ -51,6 +52,7 @@ const api = {
   },
   media: {
     importVideo: (path: string, projectId: string) => call<{ video: VideoSource; track: AudioTrack | null }>('media:importVideo', path, projectId),
+    previewCopy: (path: string, projectId: string) => call<string>('media:previewCopy', path, projectId),
     importAudio: (paths: string[], projectId: string) => call<AudioTrack[]>('media:importAudio', paths, projectId),
     youtube: (url: string) => call<string>('media:youtube', url)
   },
@@ -100,6 +102,10 @@ const api = {
       };
     },
     closeAnswer: (close: boolean) => ipcRenderer.send('app:close-answer', close)
+  },
+  storage: {
+    info: (openProjectId: string | null) => call<{ total: number; reclaimable: number }>('storage:info', openProjectId),
+    clean: (openProjectId: string | null) => call<number>('storage:clean', openProjectId)
   },
   update: {
     check: () => call<UpdateState>('update:check'),

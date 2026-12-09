@@ -13,6 +13,8 @@ export interface Settings {
   surface: 'tinted' | 'neutral';
   exportDefaults: Partial<ExportDefaults>;
   checkUpdates: boolean;
+  /** saved projects by id, so their working files are never cleared */
+  savedProjects?: Record<string, string>;
 }
 
 const DEFAULT_SETTINGS: Settings = { locale: 'en-GB', recent: [], lastExport: {}, analysisLanguage: 'yue', themeColor: '#7AC3EC', appearance: 'dark', surface: 'tinted', exportDefaults: {}, checkUpdates: true };

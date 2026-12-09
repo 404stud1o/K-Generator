@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import * as OpenCC from 'opencc-js';
 import createWorker from './worker?nodeWorker';
@@ -88,6 +88,8 @@ export async function analyse(req: AnalysisRequest, onProgress: ProgressFn, sign
   const lang = options.language === 'yue' ? 'zh' : options.language; // the tiny model has no separate Cantonese token
   const prompt = project.lyrics.length ? project.lyrics.slice(0, 8).map(lineText).join(' ') : undefined;
   const segments = await transcribe(whisperWav, join(dir, stamp + '-asr'), { language: lang, prompt }, scale(wSep, wAsr, 'Listening for words'), signal);
+  // the 16 kHz copy and whisper's output were only needed for listening
+  for (const f of [whisperWav, join(dir, stamp + '-asr.json'), join(dir, stamp + '-asr.txt')]) rmSync(f, { force: true });
   const heard = segments.flatMap((s) => s.chars);
   if (!heard.length) notes.push('No singing was recognised. Check the source track, or time the lyrics by hand.');
 

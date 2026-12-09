@@ -5,6 +5,7 @@ import { kg, errText } from '../lib/api';
 import { DEFAULT_THEME, THEME_PRESETS, applyTheme, type Appearance, type Surface } from '../lib/theme';
 import { ColorField, Icon, Segmented, Select, Slider, Toggle } from './controls';
 import { checkNow, restartToUpdate, startDownload, useUpdate } from '../lib/updates';
+import { ask } from '../lib/prompt';
 import type { ExportDefaults } from '@shared/types';
 import { AUDIO_CODECS, CONTAINERS, FPS_OPTIONS, HEIGHTS, VIDEO_CODECS, container, isAudioOnly } from '@shared/formats';
 import { FACTORY_DEFAULTS, fixCombo } from '../lib/exportPrefs';
@@ -194,6 +195,8 @@ export function SettingsDialog() {
           </div>
         </section>
 
+        <StorageSection />
+
         <UpdatesSection />
 
         <section className="settings-section about">
@@ -361,6 +364,69 @@ function UpdatesSection() {
         <span className="hint one-line" title={line}>
           {line}
         </span>
+      </div>
+    </section>
+  );
+}
+
+function bytes(n: number): string {
+  if (n >= 1024 ** 3) return (n / 1024 ** 3).toFixed(1) + ' GB';
+  if (n >= 1024 ** 2) return Math.round(n / 1024 ** 2) + ' MB';
+  return n > 0 ? '< 1 MB' : '0 MB';
+}
+
+/** Working files: how much space they take and clearing the ones nothing uses any more. */
+function StorageSection() {
+  const t = useT();
+  const open = useStore((s) => s.settingsOpen);
+  const projectId = useStore((s) => s.project.id);
+  const [info, setInfo] = useState<{ total: number; reclaimable: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const refresh = (): void => {
+    void kg.storage
+      .info(projectId)
+      .then(setInfo)
+      .catch(() => setInfo(null));
+  };
+  useEffect(() => {
+    if (open) refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, projectId]);
+  const clear = async (): Promise<void> => {
+    if (!info) return;
+    const choice = await ask({
+      title: t('Clear {size} of unused files?', { size: bytes(info.reclaimable) }),
+      message: t('These belong to projects that were never saved, or are files your saved projects no longer use. Your saved projects and the open project are not affected.'),
+      buttons: [
+        { id: 'clear', label: t('Clear'), kind: 'primary' },
+        { id: 'cancel', label: t('Cancel'), kind: 'ghost' }
+      ],
+      cancelId: 'cancel'
+    });
+    if (choice !== 'clear') return;
+    setBusy(true);
+    try {
+      const freed = await kg.storage.clean(projectId);
+      useStore.getState().toast('done', t('Cleared {size}.', { size: bytes(freed) }));
+    } catch (e) {
+      useStore.getState().toast('error', errText(e));
+    } finally {
+      setBusy(false);
+      refresh();
+    }
+  };
+  return (
+    <section className="settings-section">
+      <h3>{t('Storage')}</h3>
+      <p className="hint clamp-2">
+        {info
+          ? t('Working files (preview copies, decoded audio and isolated vocals) take {total}. {free} of that is no longer used.', { total: bytes(info.total), free: bytes(info.reclaimable) })
+          : t('Working files (preview copies, decoded audio and isolated vocals).')}
+      </p>
+      <div className="settings-row">
+        <button className="btn small w-180" disabled={busy || !info || info.reclaimable === 0} onClick={() => void clear()}>
+          {t('Clear Unused Files')}
+        </button>
       </div>
     </section>
   );

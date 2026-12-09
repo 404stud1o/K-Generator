@@ -26,6 +26,24 @@ function withDuration(p: Project): Project {
   return { ...p, duration: projectDuration(p) };
 }
 
+const copying = new Set<string>();
+
+/** The preview could not play the original video: make a small preview copy and use it instead. */
+export async function makePreviewCopy(): Promise<void> {
+  const { project } = S();
+  const video = project.video;
+  if (!video || video.proxyPath || copying.has(video.path)) return;
+  copying.add(video.path);
+  try {
+    const proxyPath = await task('import', t('Making a preview copy'), () => kg.media.previewCopy(video.path, project.id));
+    if (!proxyPath) return;
+    // not an edit the user made, so it does not go on the undo list
+    S().commit((p) => (p.video && p.video.path === video.path ? { ...p, video: { ...p.video, proxyPath } } : p), { undoable: false });
+  } finally {
+    copying.delete(video.path);
+  }
+}
+
 /** Asks to save unsaved work first. Resolves true when it is fine to carry on. */
 export async function confirmDiscard(): Promise<boolean> {
   if (!S().dirty) return true;

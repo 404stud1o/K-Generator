@@ -7,7 +7,7 @@ import { ffTime, run, runOk } from './proc';
 
 export interface ProbeResult {
   duration: number;
-  video: { width: number; height: number; fps: number; codec: string } | null;
+  video: { width: number; height: number; fps: number; codec: string; pixFmt: string } | null;
   audioStreams: number;
 }
 
@@ -15,7 +15,7 @@ export async function probe(path: string): Promise<ProbeResult> {
   const r = await runOk(tool('ffprobe'), ['-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', path]);
   const j = JSON.parse(r.stdout) as {
     format?: { duration?: string };
-    streams?: { codec_type: string; codec_name: string; width?: number; height?: number; avg_frame_rate?: string; r_frame_rate?: string; duration?: string; disposition?: { attached_pic?: number } }[];
+    streams?: { codec_type: string; codec_name: string; pix_fmt?: string; width?: number; height?: number; avg_frame_rate?: string; r_frame_rate?: string; duration?: string; disposition?: { attached_pic?: number } }[];
   };
   const streams = j.streams ?? [];
   const v = streams.find((s) => s.codec_type === 'video' && !s.disposition?.attached_pic);
@@ -28,13 +28,23 @@ export async function probe(path: string): Promise<ProbeResult> {
   if (!Number.isFinite(fps) || fps <= 0 || fps > 240) fps = 30;
   return {
     duration: Number(j.format?.duration ?? v?.duration ?? 0),
-    video: v ? { width: v.width ?? 1920, height: v.height ?? 1080, fps: Math.round(fps * 1000) / 1000, codec: v.codec_name } : null,
+    video: v ? { width: v.width ?? 1920, height: v.height ?? 1080, fps: Math.round(fps * 1000) / 1000, codec: v.codec_name, pixFmt: v.pix_fmt ?? '' } : null,
     audioStreams: streams.filter((s) => s.codec_type === 'audio').length
   };
 }
 
-const PLAYABLE_CODECS = new Set(['h264', 'vp8', 'vp9', 'av1']);
-const PLAYABLE_EXT = new Set(['.mp4', '.m4v', '.webm', '.mov']);
+// What the preview (Chromium) plays straight from the original file, so no preview copy is needed.
+// Electron 45 plays these in MP4, MOV, WebM and Matroska; H.264 only as 8-bit 4:2:0.
+// If a file still will not play, the preview asks for a copy (see makePreviewCopy).
+const PLAYABLE_CODECS = new Set(['h264', 'hevc', 'vp8', 'vp9', 'av1']);
+const PLAYABLE_EXT = new Set(['.mp4', '.m4v', '.webm', '.mov', '.mkv']);
+const PLAYABLE_PIX = /^(yuvj?420p|yuv420p10le|nv12)$/;
+
+export function playsDirectly(path: string, video: { codec: string; pixFmt: string }): boolean {
+  if (!PLAYABLE_CODECS.has(video.codec) || !PLAYABLE_EXT.has(extname(path).toLowerCase())) return false;
+  if (video.codec === 'h264') return /^yuvj?420p$/.test(video.pixFmt) || !video.pixFmt;
+  return PLAYABLE_PIX.test(video.pixFmt) || !video.pixFmt;
+}
 
 export type ProgressFn = (fraction: number, detail?: string) => void;
 
@@ -60,11 +70,28 @@ async function proxyEncoder(): Promise<string[]> {
     const enc = await detectEncoders();
     hwH264 = enc.find((e) => e.codec === 'h264' && e.hardware)?.name ?? null;
   }
-  if (hwH264 === 'h264_nvenc') return ['-c:v', 'h264_nvenc', '-preset', 'p3', '-cq', '24'];
-  if (hwH264 === 'h264_videotoolbox') return ['-c:v', 'h264_videotoolbox', '-q:v', '60'];
-  if (hwH264 === 'h264_amf') return ['-c:v', 'h264_amf', '-quality', 'speed'];
-  if (hwH264 === 'h264_qsv') return ['-c:v', 'h264_qsv', '-global_quality', '25'];
-  return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23'];
+  // A preview copy only has to look right on screen (exports use the original), so it is
+  // encoded at a moderate fixed quality: about 5 MB per minute at 720p instead of ~90 MB.
+  if (hwH264 === 'h264_nvenc') return ['-c:v', 'h264_nvenc', '-preset', 'p3', '-rc', 'vbr', '-cq', '27', '-b:v', '0', '-maxrate', '6M', '-bufsize', '12M'];
+  if (hwH264 === 'h264_videotoolbox') return ['-c:v', 'h264_videotoolbox', '-q:v', '50', '-maxrate', '6M', '-bufsize', '12M'];
+  if (hwH264 === 'h264_amf') return ['-c:v', 'h264_amf', '-quality', 'speed', '-rc', 'cqp', '-qp_i', '24', '-qp_p', '26', '-qp_b', '28'];
+  if (hwH264 === 'h264_qsv') return ['-c:v', 'h264_qsv', '-global_quality', '27'];
+  return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '25', '-maxrate', '6M', '-bufsize', '12M'];
+}
+
+/** Makes a small 720p H.264 copy for the preview of a video the preview cannot play itself. */
+export async function makePreviewCopy(path: string, projectId: string, onProgress?: ProgressFn): Promise<string> {
+  const info = await probe(path);
+  if (!info.video) throw new Error('This file has no video stream.');
+  const out = join(mediaDir(projectId), newId('v') + '-proxy.mp4');
+  const h = Math.min(720, info.video.height);
+  await runOk(tool('ffmpeg'), [
+    '-y', '-hide_banner', '-i', path, '-map', '0:v:0', '-an',
+    '-vf', `scale=-2:${h - (h % 2)},format=yuv420p`,
+    ...(await proxyEncoder()),
+    '-g', String(Math.max(1, Math.round(info.video.fps))), '-movflags', '+faststart', out
+  ], { onStderr: ffProgress(info.duration, (f) => onProgress?.(f, 'Making a preview copy')) });
+  return out;
 }
 
 export async function importVideo(path: string, projectId: string, onProgress?: ProgressFn): Promise<{ video: VideoSource; track: AudioTrack | null }> {
@@ -72,19 +99,12 @@ export async function importVideo(path: string, projectId: string, onProgress?: 
   if (!info.video) throw new Error('This file has no video stream. Add it as an audio track instead.');
   const dir = mediaDir(projectId);
   const stem = newId('v');
-  let proxyPath: string | null = null;
-  const playable = PLAYABLE_CODECS.has(info.video.codec) && PLAYABLE_EXT.has(extname(path).toLowerCase());
+  const playable = playsDirectly(path, info.video);
   const total = (playable ? 0 : 1) + (info.audioStreams ? 1 : 0) || 1;
   let done = 0;
+  let proxyPath: string | null = null;
   if (!playable) {
-    proxyPath = join(dir, stem + '-proxy.mp4');
-    const h = Math.min(720, info.video.height);
-    await runOk(tool('ffmpeg'), [
-      '-y', '-hide_banner', '-i', path, '-map', '0:v:0', '-an',
-      '-vf', `scale=-2:${h - (h % 2)},format=yuv420p`,
-      ...(await proxyEncoder()),
-      '-g', String(Math.max(1, Math.round(info.video.fps))), '-movflags', '+faststart', proxyPath
-    ], { onStderr: ffProgress(info.duration, (f) => onProgress?.((done + f) / total, 'Making a preview copy')) });
+    proxyPath = await makePreviewCopy(path, projectId, (f) => onProgress?.((done + f) / total, 'Making a preview copy'));
     done++;
   }
   let track: AudioTrack | null = null;

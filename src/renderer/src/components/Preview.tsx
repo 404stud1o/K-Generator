@@ -7,6 +7,7 @@ import { useStore } from '../lib/store';
 import { useT } from '../lib/i18n';
 import { fmtTime, mediaUrl } from '../lib/api';
 import { player } from '../lib/player';
+import { makePreviewCopy } from '../lib/actions';
 import { Icon, useRaf } from './controls';
 
 export const sharedCache = new MeasureCache();
@@ -109,7 +110,15 @@ export function Preview() {
       <div className="stage" ref={wrap}>
         <div className="frame" style={{ width: box.w, height: box.h, background: project.video ? '#000000' : project.background.color }}>
           {project.video ? (
-            <video ref={video} src={src} muted playsInline preload="auto" onLoadedMetadata={() => video.current && (video.current.currentTime = player.now())} />
+            <video
+              ref={video}
+              src={src}
+              muted
+              playsInline
+              preload="auto"
+              onLoadedMetadata={() => video.current && (video.current.currentTime = player.now())}
+              onError={() => void makePreviewCopy()}
+            />
           ) : bgImg ? (
             <img src={bgImg} alt="" className="bg-img" />
           ) : null}

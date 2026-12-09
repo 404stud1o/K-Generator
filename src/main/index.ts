@@ -6,13 +6,14 @@ import { pipeline } from 'node:stream/promises';
 import type { AnalysisOptions, ExportSettings, Project, StyleProfile, ToolStatus } from '../shared/types';
 import { SEPARATION_MODEL_FILE, separationModel, tool, userAddonDir, whisperModel } from './paths';
 import { handleMedia, registerSchemes } from './protocol';
-import { detectEncoders, importAudio, importVideo, probe } from './media';
+import { detectEncoders, importAudio, importVideo, makePreviewCopy, probe } from './media';
 import { fetchVideo, updateYtDlp } from './ytdlp';
 import { analyse } from './analysis';
 import { cancelExport, runExport } from './exporter';
 import { deleteStyle, listStyles, openProject, readSettings, recentProjects, saveProject, saveStyle, writeSettings } from './store';
 import { killAll } from './proc';
 import { installDevHook } from './devhook';
+import { cleanStorage, rememberSaved, removeTempFiles, storageInfo, tidyOnOpen } from './storage';
 import { checkForUpdates, downloadUpdate, initUpdater, installUpdate, keepAddonSafe, updateState } from './updater';
 
 registerSchemes();
@@ -154,6 +155,7 @@ function registerIpc(): void {
 
   ipcMain.handle('media:probe', wrap((path: string) => probe(path)));
   ipcMain.handle('media:importVideo', wrap((path: string, projectId: string) => importVideo(path, projectId, progressFor('import'))));
+  ipcMain.handle('media:previewCopy', wrap((path: string, projectId: string) => makePreviewCopy(path, projectId, progressFor('import'))));
   ipcMain.handle(
     'media:importAudio',
     wrap(async (paths: string[], projectId: string) => {
@@ -198,8 +200,24 @@ function registerIpc(): void {
     aborts.get(task)?.abort();
   }));
 
-  ipcMain.handle('project:save', wrap((path: string, project: Project) => saveProject(path, project)));
-  ipcMain.handle('project:open', wrap((path: string) => openProject(path)));
+  ipcMain.handle(
+    'project:save',
+    wrap((path: string, project: Project) => {
+      const saved = saveProject(path, project);
+      rememberSaved(saved, path);
+      return saved;
+    })
+  );
+  ipcMain.handle(
+    'project:open',
+    wrap(async (path: string) => {
+      const p = openProject(path);
+      rememberSaved(p, path);
+      return tidyOnOpen(p);
+    })
+  );
+  ipcMain.handle('storage:info', wrap((openProjectId: string | null) => storageInfo(openProjectId, aborts.has('analysis'))));
+  ipcMain.handle('storage:clean', wrap((openProjectId: string | null) => cleanStorage(openProjectId, aborts.has('analysis'))));
   ipcMain.handle('project:recent', wrap(() => recentProjects()));
 
   ipcMain.handle('styles:list', wrap(() => listStyles()));
@@ -273,6 +291,7 @@ app.whenReady().then(() => {
   initUpdater((st) => send('update', st));
   createWindow();
   void keepAddonSafe();
+  removeTempFiles();
   // look for a newer version a little after start-up, unless the user turned that off
   setTimeout(() => {
     if (app.isPackaged && readSettings().checkUpdates !== false) void checkForUpdates();

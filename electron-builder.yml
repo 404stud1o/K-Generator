@@ -17,6 +17,12 @@ files:
   - out/**
   - package.json
   - "!**/*.map"
+# Chromium's own interface language packs: the app has its own English and Chinese text,
+# so only these are kept (the other ~50 packs are about 45 MB)
+electronLanguages:
+  - en-GB
+  - en-US
+  - zh-TW
 asarUnpack:
   - node_modules/onnxruntime-node/**
 extraResources:

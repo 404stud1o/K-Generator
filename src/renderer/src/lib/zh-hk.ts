@@ -362,4 +362,13 @@ export const ZH_HK: Record<string, string> = {
   'Hex colour': '十六進制顏色',
   'Pick a colour from the screen': '從畫面選取顏色',
   Swatches: '色板',
+  // storage
+  Storage: '儲存空間',
+  Clear: '清除',
+  'Clear Unused Files': '清除未使用的檔案',
+  'Clear {size} of unused files?': '要清除 {size} 未使用的檔案嗎？',
+  'These belong to projects that were never saved, or are files your saved projects no longer use. Your saved projects and the open project are not affected.': '這些檔案屬於從未儲存的項目，或是已儲存項目不再使用的檔案。已儲存的項目及目前開啟的項目不受影響。',
+  'Cleared {size}.': '已清除 {size}。',
+  'Working files (preview copies, decoded audio and isolated vocals) take {total}. {free} of that is no longer used.': '工作檔案（預覽副本、解碼音訊及分離人聲）佔用 {total}，其中 {free} 已不再使用。',
+  'Working files (preview copies, decoded audio and isolated vocals).': '工作檔案（預覽副本、解碼音訊及分離人聲）。',
 };
