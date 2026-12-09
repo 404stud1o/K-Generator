@@ -2,7 +2,7 @@
 
 Newest first. Each version's notes appear on its GitHub release page and, after an update, inside the app.
 
-## Unreleased
+## 0.0.3 (9 December 2026)
 
 - Restart & Update now installs quietly and reopens the app, without the setup wizard.
 - What's New: the app shows what changed after it updates, and anytime from Settings.
