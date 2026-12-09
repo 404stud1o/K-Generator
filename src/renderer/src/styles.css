@@ -2524,3 +2524,14 @@ input[type='range']:active::-webkit-slider-thumb {
 .add-entry .btn {
   gap: 6px;
 }
+
+/* Entry and Exit headings in the logo Style section stand out from the settings under them */
+.style-head .slider-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.style-head.exit {
+  margin-top: 6px;
+}

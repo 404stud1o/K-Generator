@@ -390,13 +390,17 @@ function LogoPanel() {
         <Toggle label={t('Show logo')} checked={lg.enabled} disabled={!lg.imagePath} onChange={(v) => up({ enabled: v }, 'on')} />
       </Group>
       <Group title={t('Style')}>
-        <Select label={t('Entry')} value={lg.transition} options={TRANSITIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ transition: v }, 'tr')} />
+        <div className="style-head">
+          <Select label={t('Entry')} value={lg.transition} options={TRANSITIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ transition: v }, 'tr')} />
+        </div>
         {(lg.transition === 'swing' || lg.transition === 'slide') && (
           <Select label={t('Direction')} value={lg.from} options={SIDES.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ from: v }, 'from')} />
         )}
         {lg.transition !== 'none' && lg.transition !== 'drop' && <Select label={t('Motion')} value={lg.easing} options={EASINGS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ easing: v }, 'ease')} />}
         {lg.transition !== 'none' && <Slider label={t('Entry length')} value={lg.duration} min={0.1} max={10} step={0.1} digits={1} unit="s" onChange={(v) => up({ duration: v }, 'dur')} />}
-        <Select label={t('Exit')} value={lg.exit} options={EXITS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ exit: v }, 'exit')} />
+        <div className="style-head exit">
+          <Select label={t('Exit')} value={lg.exit} options={EXITS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ exit: v }, 'exit')} />
+        </div>
         {lg.exit !== 'cut' && <Slider label={t('Exit length')} value={lg.exitDuration} min={0.1} max={5} step={0.1} digits={1} unit="s" onChange={(v) => up({ exitDuration: v }, 'exd')} />}
       </Group>
       {entries.map((e, i) => (
