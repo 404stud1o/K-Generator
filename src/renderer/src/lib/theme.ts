@@ -1,15 +1,16 @@
 // The UI accent ("sung" colour) is user-selectable. Derived shades are computed
 // here as hex so the canvas timeline can use them too.
 
-export const DEFAULT_THEME = '#2B47EE';
+// The default is the blue of the 404 Studio logo.
+export const DEFAULT_THEME = '#7AC3EC';
 
+// In rainbow order. Orange, green and blue are taken from the 404 Studio logo.
 export const THEME_PRESETS: { hex: string; name: string }[] = [
-  { hex: '#2B47EE', name: 'Karaoke blue' },
-  { hex: '#E5383B', name: 'Cue red' },
-  { hex: '#FF3D8B', name: 'Neon pink' },
-  { hex: '#F2B620', name: 'Gold' },
-  { hex: '#2FBF71', name: 'Green' },
-  { hex: '#8A5CFF', name: 'Violet' }
+  { hex: '#E5383B', name: 'Red' },
+  { hex: '#FF9F3C', name: 'Orange' },
+  { hex: '#9CD435', name: 'Green' },
+  { hex: '#7AC3EC', name: 'Blue' },
+  { hex: '#8A5CFF', name: 'Purple' }
 ];
 
 function rgb(hex: string): [number, number, number] {

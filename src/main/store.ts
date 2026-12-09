@@ -15,7 +15,7 @@ export interface Settings {
   checkUpdates: boolean;
 }
 
-const DEFAULT_SETTINGS: Settings = { locale: 'en-GB', recent: [], lastExport: {}, analysisLanguage: 'yue', themeColor: '#2B47EE', appearance: 'dark', surface: 'tinted', exportDefaults: {}, checkUpdates: true };
+const DEFAULT_SETTINGS: Settings = { locale: 'en-GB', recent: [], lastExport: {}, analysisLanguage: 'yue', themeColor: '#7AC3EC', appearance: 'dark', surface: 'tinted', exportDefaults: {}, checkUpdates: true };
 
 export function readSettings(): Settings {
   try {
