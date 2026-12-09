@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ColorPicker, normaliseHex } from './ColorPicker';
 import { t } from '../lib/i18n';
+import { formatClock, parseClock } from '@shared/logo';
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   const id = useId();
@@ -74,6 +75,65 @@ export function Slider(props: {
   );
 }
 
+/** A typed time like the boxes in an editor's inspector: m:ss.ss, Enter to apply, Esc to undo,
+ *  arrow keys nudge by a tenth of a second (Shift for a whole second). The diamond button takes the playhead time. */
+export function TimeField(props: {
+  label: string;
+  value: number | null;
+  onChange: (v: number | null) => void;
+  onPlayhead: () => void;
+  emptyText?: string; // shown when the value is null; clearing the box is only allowed when set
+}) {
+  const { label, value, onChange, onPlayhead, emptyText } = props;
+  const shown = value === null ? '' : formatClock(value);
+  const [text, setText] = useState(shown);
+  useEffect(() => setText(shown), [shown]);
+  const commit = (): void => {
+    if (!text.trim() && emptyText !== undefined) {
+      if (value !== null) onChange(null);
+      return;
+    }
+    const v = parseClock(text);
+    if (v === undefined) setText(shown);
+    else if (v !== value) onChange(v);
+    else setText(shown);
+  };
+  return (
+    <div className="time-field">
+      <span className="slider-label">{titleCase(label)}</span>
+      <input
+        className="num time-box"
+        value={text}
+        placeholder={emptyText}
+        inputMode="decimal"
+        spellCheck={false}
+        aria-label={label}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          const box = e.target as HTMLInputElement;
+          if (e.key === 'Enter') {
+            commit();
+            box.blur();
+          } else if (e.key === 'Escape') {
+            setText(shown);
+            e.stopPropagation();
+            setTimeout(() => box.blur());
+          } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            const step = (e.shiftKey ? 1 : 0.1) * (e.key === 'ArrowUp' ? 1 : -1);
+            const base = parseClock(text) ?? value ?? 0;
+            onChange(Math.max(0, Math.round((base + step) * 100) / 100));
+          }
+        }}
+      />
+      <button className="btn ghost small icon-only" title={t('Set to the playhead position')} aria-label={t('Set {label} to the playhead position', { label })} onClick={onPlayhead}>
+        <Icon name="keyframe" size={14} />
+      </button>
+    </div>
+  );
+}
+
 export function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const [text, setText] = useState(value.toUpperCase());
   const [open, setOpen] = useState(false);
@@ -130,7 +190,7 @@ export function titleCase(label: string): string {
       if (!core || /[A-Z]/.test(core.slice(1)) || UNIT.test(core.replace(/[^\p{L}\p{N}.]/gu, ''))) return w;
       const bare = core.replace(/[^\p{L}]/gu, '').toLowerCase();
       if (i !== 0 && i !== last && MINOR.has(bare) && !/^\(/.test(w)) return lead + core.toLowerCase();
-      // hyphenated words take a capital on every part: Add-On, Fly-In
+      // hyphenated words take a capital on every part: Add-On, Auto-Detect
       return lead + core.split('-').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join('-');
     })
     .join('');

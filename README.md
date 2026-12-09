@@ -12,7 +12,7 @@ Runs on Windows (with or without an NVIDIA GPU) and macOS (Apple Silicon or Inte
 - **Vocal isolation add-on (optional, ~30 MB).** Separates the voice from the band before timing, which makes automatic timing far more reliable, and gives you an instrumental track. Ticked in the Windows installer, or downloadable from inside the app.
 - **Lyric styling.** Any installed font, size, letter spacing, line gap, fill and outline colours before and after singing, outline widths, overall opacity, optional shadow or glow, margins. Defaults match FITTO's karaoke layout: two lines, the upper one left-aligned and the lower one right-aligned.
 - **Countdown dots** before each verse, counting beats or seconds, with their own colours, size and spacing.
-- **Flying-in logo** with nine entrance styles (including a swing-across), easing, timing, exit style and placement.
+- **Logo entries**: bring the logo in as many times as you like, each with its own typed enter and exit times, sharing nine entry styles (including a swing-across), easing, an exit style and placement.
 - **Mixer.** Faders, mute, solo and offset for every audio track, plus a master fader with meters.
 - **Style profiles** you can save, update, share and import (`.kgstyle`), and **projects** you can save and reopen (`.kgen`).
 - **Export** to MP4, MOV, MKV or WebM with H.264, HEVC, AV1, VP9 or ProRes, and AAC, FLAC, ALAC, Opus, MP3, PCM or AC-3 audio (FLAC in MP4 included). GPU encoders (NVENC, VideoToolbox, AMF, Quick Sync) are used when present. Audio-only exports to M4A, MP3, FLAC, WAV, Ogg or MKA.

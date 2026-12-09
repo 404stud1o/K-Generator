@@ -63,7 +63,7 @@ export type LogoTransition =
   | 'blur'
   | 'none';
 
-export type LogoExit = 'stay' | 'fade' | 'slide' | 'zoom' | 'swing' | 'cut';
+export type LogoExit = 'fade' | 'slide' | 'zoom' | 'swing' | 'cut';
 
 export type Easing =
   | 'linear'
@@ -78,17 +78,24 @@ export type Anchor = 'top-left' | 'top-centre' | 'top-right' | 'bottom-left' | '
 
 export type Side = 'left' | 'right' | 'top' | 'bottom';
 
+/** One appearance of the logo: it starts entering at `in` and starts leaving at `out`. */
+export interface LogoEntry {
+  id: string;
+  in: number; // s
+  out: number | null; // s; null keeps the logo on screen until the end
+}
+
 export interface LogoStyle {
   enabled: boolean;
   imagePath: string | null;
+  // entry and exit styles, shared by every entry
   transition: LogoTransition;
   from: Side;
   easing: Easing;
-  start: number; // s
-  duration: number; // s for the fly-in
-  hold: number; // s after landing; ignored when exit is "stay"
+  duration: number; // s for the entry movement
   exit: LogoExit;
   exitDuration: number;
+  entries: LogoEntry[];
   anchor: Anchor;
   marginX: number; // % of width
   marginY: number; // % of height

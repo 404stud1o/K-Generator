@@ -9,7 +9,9 @@ import { MixedFFT, hann, stft, istft, onsetEnvelope, estimateTempo, trackBeats }
 import { parseLyricsFile, tokenise, toLrc, lineText } from '../src/shared/lyrics';
 import { alignLyrics, needleman } from '../src/shared/align';
 import { planLines } from '../src/shared/render';
-import { BUILT_IN_STYLES, emptyProject, safeFileName, withCurrentName } from '../src/shared/defaults';
+import { BUILT_IN_STYLES, emptyProject, safeFileName, upgradeStyle, withCurrentName } from '../src/shared/defaults';
+import { activeRanges, drawLogo } from '../src/shared/render';
+import { entryWindow, formatClock, overlappingEntries, parseClock, upgradeLogo } from '../src/shared/logo';
 
 function naiveDft(re: number[], im: number[], inverse: boolean): [number[], number[]] {
   const n = re.length;
@@ -203,4 +205,50 @@ test('frame shapes and the detected picture', () => {
   assert.equal(ratioLabel(frameAspect({ video: { ...video, width: 720, height: 480, displayAspect: 16 / 9, picture: null }, background })), '16:9');
   assert.equal(ratioLabel(1.5), '3:2');
   assert.equal(ratioLabel(2.1), '2.10:1');
+});
+
+test('logo entries: older styles, typed times and overlaps', () => {
+  const fitto = BUILT_IN_STYLES.find((s) => s.id === 'builtin-fitto')!.logo;
+  // a style saved before entries: one start time, a hold, and either an exit or "stay"
+  const { entries: _e, ...rest } = fitto;
+  const old = upgradeLogo({ ...rest, start: 2, hold: 3, exit: 'zoom' } as never);
+  assert.equal(old.entries.length, 1);
+  assert.equal(old.entries[0].in, 2);
+  assert.equal(old.entries[0].out, 2 + 5.4 + 3);
+  assert.equal(old.exit, 'zoom');
+  assert.ok(!('start' in old) && !('hold' in old));
+  const stays = upgradeLogo({ ...rest, start: 1, hold: 3, exit: 'stay' } as never);
+  assert.equal(stays.entries[0].out, null);
+  assert.equal(stays.exit, 'fade');
+  assert.equal(entryWindow(stays, stays.entries[0])[1], Infinity);
+  // current styles pass through untouched
+  assert.deepEqual(upgradeLogo(fitto), fitto);
+  assert.deepEqual(upgradeStyle(BUILT_IN_STYLES[0]).logo.entries, BUILT_IN_STYLES[0].logo.entries);
+
+  assert.equal(parseClock('83.4'), 83.4);
+  assert.equal(parseClock('1:23.4'), 83.4);
+  assert.equal(parseClock('01:02:03'), 3723);
+  assert.equal(parseClock('1,5'), 1.5);
+  assert.equal(parseClock('abc'), undefined);
+  assert.equal(parseClock('1:2:3:4'), undefined);
+  assert.equal(formatClock(83.4), '01:23.40');
+  assert.equal(formatClock(3723), '1:02:03.00');
+  assert.equal(parseClock(formatClock(59.999)), 60);
+
+  const logo = { ...fitto, enabled: true, exit: 'fade' as const, exitDuration: 1, entries: [
+    { id: 'a', in: 1, out: 10 },
+    { id: 'b', in: 30, out: 40 },
+    { id: 'c', in: 40.5, out: null }
+  ] };
+  assert.deepEqual(overlappingEntries(logo), [3]);
+  const plan = { lines: [] } as never;
+  assert.deepEqual(activeRanges(plan, logo, true, 100), [[1, 11.05], [30, 41.05], [40.5, 100]]);
+  // drawing: shown inside an entry, hidden between entries
+  let draws = 0;
+  const ctx = { save() {}, restore() {}, translate() {}, rotate() {}, scale() {}, drawImage() { draws++; }, globalAlpha: 1, filter: 'none' } as never;
+  const img = { width: 100, height: 100, source: {} as never };
+  assert.equal(drawLogo(ctx, logo, img, 1920, 1080, 5), true);
+  assert.equal(drawLogo(ctx, logo, img, 1920, 1080, 20), false);
+  assert.equal(drawLogo(ctx, logo, img, 1920, 1080, 35), true);
+  assert.equal(draws, 2);
 });

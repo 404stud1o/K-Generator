@@ -1,6 +1,6 @@
 import type { AnalysisOptions, AudioTrack, ExportSettings, Project, StyleProfile } from '@shared/types';
 import { parseLyricsFile, toLrc, toSrt } from '@shared/lyrics';
-import { cloneStyle, newId, safeFileName, withCurrentName } from '@shared/defaults';
+import { cloneStyle, newId, safeFileName, upgradeStyle, withCurrentName } from '@shared/defaults';
 import { kg, errText } from './api';
 import { projectDuration, useStore, type TaskName } from './store';
 import { player } from './player';
@@ -233,7 +233,7 @@ export async function cancelTask(name: TaskName): Promise<void> {
 
 export async function refreshStyles(): Promise<void> {
   try {
-    S().set({ userStyles: await kg.styles.list() });
+    S().set({ userStyles: (await kg.styles.list()).map(upgradeStyle) });
   } catch {
     /* ignore */
   }
@@ -283,7 +283,7 @@ export async function importStyle(): Promise<void> {
     const { text } = await kg.file.readText(path);
     const s = JSON.parse(text) as StyleProfile;
     if (!s.lyrics || !s.countdown || !s.logo) throw new Error(t('That file is not a K-Generator Style.'));
-    const style = { ...s, id: newId('s'), builtIn: false };
+    const style = { ...upgradeStyle(s), id: newId('s'), builtIn: false };
     await kg.styles.save(style);
     await refreshStyles();
     S().commit((p) => ({ ...p, style }));

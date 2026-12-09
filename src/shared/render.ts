@@ -1,4 +1,5 @@
-import type { CountdownStyle, Easing, Line, LogoStyle, LyricsStyle, Project, StyleProfile, Tempo, TextLook } from './types';
+import { entryLength, entryWindow, exitLength } from './logo';
+import type { CountdownStyle, Easing, Line, LogoEntry, LogoStyle, LyricsStyle, Project, StyleProfile, Tempo, TextLook } from './types';
 import { lineEnd, lineStart, lineText } from './lyrics';
 
 // One renderer for both the live preview and the exported video, so what you
@@ -329,11 +330,23 @@ function offscreen(side: string, tx: number, ty: number, w: number, h: number, W
 
 const OPPOSITE: Record<string, string> = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' };
 
-export function drawLogo(ctx: Ctx, logo: LogoStyle, img: LogoImage | null, W: number, H: number, t: number): void {
-  if (!logo.enabled || !img || t < logo.start) return;
+/** Draws every entry of the logo that is on screen at time t. Returns true when one is. */
+export function drawLogo(ctx: Ctx, logo: LogoStyle, img: LogoImage | null, W: number, H: number, t: number): boolean {
+  if (!logo.enabled || !img) return false;
+  let shown = false;
+  for (const entry of logo.entries ?? []) {
+    const [from, to] = entryWindow(logo, entry);
+    if (t < from || t >= to) continue;
+    drawLogoEntry(ctx, logo, entry, img, W, H, t);
+    shown = true;
+  }
+  return shown;
+}
+
+function drawLogoEntry(ctx: Ctx, logo: LogoStyle, entry: LogoEntry, img: LogoImage, W: number, H: number, t: number): void {
   const target = logoTarget(logo, img, W, H);
   const ease = EASINGS[logo.easing] ?? EASINGS.linear;
-  const p = logo.transition === 'none' ? 1 : clamp01((t - logo.start) / Math.max(0.01, logo.duration));
+  const p = logo.transition === 'none' ? 1 : clamp01((t - entry.in) / entryLength(logo));
   const e = ease(p);
   let x = target.x;
   let y = target.y;
@@ -383,9 +396,9 @@ export function drawLogo(ctx: Ctx, logo: LogoStyle, img: LogoImage | null, W: nu
     default:
       break;
   }
-  const exitAt = logo.start + (logo.transition === 'none' ? 0 : logo.duration) + logo.hold;
-  if (logo.exit !== 'stay' && t >= exitAt) {
-    const q = logo.exit === 'cut' ? 1 : clamp01((t - exitAt) / Math.max(0.01, logo.exitDuration));
+  const exitAt = entry.out === null ? Infinity : Math.max(entry.in, entry.out);
+  if (t >= exitAt) {
+    const q = logo.exit === 'cut' ? 1 : clamp01((t - exitAt) / exitLength(logo));
     if (q >= 1 && logo.exit !== 'swing' && logo.exit !== 'slide') return;
     const qi = q * q; // ease in for exits
     if (logo.exit === 'fade') alpha *= 1 - q;
@@ -438,10 +451,7 @@ export function renderOverlay(ctx: Ctx, W: number, H: number, t: number, input: 
     drew = true;
   }
   ctx.restore();
-  if (style.logo.enabled && input.logo && t >= style.logo.start) {
-    drawLogo(ctx, style.logo, input.logo, W, H, t);
-    drew = true;
-  }
+  if (drawLogo(ctx, style.logo, input.logo, W, H, t)) drew = true;
   return drew;
 }
 
@@ -449,8 +459,10 @@ export function renderOverlay(ctx: Ctx, W: number, H: number, t: number, input: 
 export function activeRanges(plan: Plan, logo: LogoStyle, hasLogo: boolean, duration: number): [number, number][] {
   const r: [number, number][] = plan.lines.map((p) => [p.showFrom, p.showTo]);
   if (logo.enabled && hasLogo) {
-    const end = logo.exit === 'stay' ? duration : logo.start + logo.duration + logo.hold + logo.exitDuration + 0.05;
-    r.push([logo.start, end]);
+    for (const e of logo.entries ?? []) {
+      const [from, to] = entryWindow(logo, e);
+      r.push([from, Math.min(duration, to + 0.05)]);
+    }
   }
   return r.sort((a, b) => a[0] - b[0]);
 }

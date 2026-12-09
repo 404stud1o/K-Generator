@@ -1,3 +1,4 @@
+import { upgradeLogo } from './logo';
 import type { Background, CountdownStyle, ExportSettings, LogoStyle, LyricsStyle, Project, StyleProfile } from './types';
 
 // Defaults measured from 張敬軒《俏郎君》[Official FITTO Karaoke] at 1920×1080:
@@ -39,20 +40,19 @@ export const FITTO_COUNTDOWN: CountdownStyle = {
   opacity: 1
 };
 
-// The fly-in measured from both reference videos: the logo enters at the right
+// The entry measured from both reference videos: the logo enters at the right
 // edge, travels along the top while it turns from edge-on to face-on, and
-// lands in the top-left corner about 5.4 s later.
+// lands in the top-left corner about 5.4 s later, then fades a second after.
 export const FITTO_LOGO: LogoStyle = {
   enabled: false,
   imagePath: null,
   transition: 'swing',
   from: 'right',
   easing: 'easeOutSine',
-  start: 0.9,
   duration: 5.4,
-  hold: 1,
   exit: 'fade',
   exitDuration: 1.5,
+  entries: [{ id: 'entry-1', in: 0.9, out: 7.3 }],
   anchor: 'top-left',
   marginX: 1.9,
   marginY: 5,
@@ -76,7 +76,7 @@ export const BUILT_IN_STYLES: StyleProfile[] = [
       sung: { fill: '#F2B620', outline: '#3B2400', outlineWidth: 4 }
     },
     countdown: { ...FITTO_COUNTDOWN, mode: 'seconds', look: { fill: '#F2B620', outline: '#3B2400', outlineWidth: 3 } },
-    logo: { ...FITTO_LOGO, transition: 'fade', duration: 1.2, exit: 'fade' }
+    logo: { ...FITTO_LOGO, transition: 'fade', duration: 1.2, exit: 'fade', entries: [{ id: 'entry-1', in: 0.9, out: 3.1 }] }
   },
   {
     id: 'builtin-fitto',
@@ -145,6 +145,11 @@ export function emptyProject(name: string): Project {
 export function withCurrentName(style: StyleProfile): StyleProfile {
   const builtIn = BUILT_IN_STYLES.find((b) => b.id === style.id);
   return builtIn && style.name !== builtIn.name ? { ...style, name: builtIn.name } : style;
+}
+
+/** Brings a style from any older version up to date: current built-in names and logo entries. */
+export function upgradeStyle(style: StyleProfile): StyleProfile {
+  return withCurrentName({ ...style, logo: upgradeLogo(style.logo) });
 }
 
 /** A name that is safe to use as a file name on Windows and macOS. */

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import type { Anchor, Easing, LogoExit, LogoTransition, Side, StyleProfile, TextLook } from '@shared/types';
+import type { Anchor, Easing, LogoEntry, LogoExit, LogoTransition, Side, StyleProfile, TextLook } from '@shared/types';
+import { entryLength, entryWindow, newEntry, overlappingEntries, round2 } from '@shared/logo';
 import { BUILT_IN_STYLES, cloneStyle } from '@shared/defaults';
 import { updateStyle, useStore } from '../lib/store';
 import { useT } from '../lib/i18n';
 import { kg } from '../lib/api';
 import { player } from '../lib/player';
 import { deleteStyle, exportStyle, importStyle, saveStyleAs, updateSavedStyle } from '../lib/actions';
-import { ColorField, Group, Icon, Segmented, Select, Slider, Toggle } from './controls';
+import { ColorField, Group, Icon, Segmented, Select, Slider, TimeField, Toggle } from './controls';
 import { LyricsEditor } from './LyricsEditor';
 import { MAX_BPM, MIN_BPM } from '@shared/tempo';
 
@@ -68,10 +69,11 @@ function ProfileBar() {
   const apply = (id: string): void => {
     const s = all.find((x) => x.id === id);
     if (!s) return;
-    // keep the project's logo image when switching looks
-    const logoPath = useStore.getState().project.style.logo.imagePath;
+    // keep the project's logo image and its entry times (they belong to the song) when switching looks
+    const current = useStore.getState().project.style.logo;
     const next = cloneStyle(s);
-    if (!next.logo.imagePath && logoPath) next.logo = { ...next.logo, imagePath: logoPath, enabled: true };
+    if (!next.logo.imagePath && current.imagePath) next.logo = { ...next.logo, imagePath: current.imagePath, enabled: true };
+    next.logo.entries = current.entries.map((e) => ({ ...e }));
     useStore.getState().commit((p) => ({ ...p, style: next }));
   };
   return (
@@ -301,7 +303,6 @@ const TRANSITIONS: { value: LogoTransition; label: string }[] = [
   { value: 'none', label: 'Cut in' }
 ];
 const EXITS: { value: LogoExit; label: string }[] = [
-  { value: 'stay', label: 'Stays on screen' },
   { value: 'fade', label: 'Fade out' },
   { value: 'slide', label: 'Slide out' },
   { value: 'swing', label: 'Swing out' },
@@ -340,10 +341,28 @@ function LogoPanel() {
     const [p] = await kg.dialog.image();
     if (p) up({ imagePath: p, enabled: true }, 'img');
   };
-  const replay = (): void => {
-    player.seek(Math.max(0, lg.start - 0.3));
+  const entries = lg.entries;
+  const overlaps = new Set(overlappingEntries(lg));
+  const setEntry = (e: LogoEntry, patch: Partial<LogoEntry>, key: string): void =>
+    up({ entries: entries.map((x) => (x.id === e.id ? { ...x, ...patch } : x)) }, `${key}-${e.id}`);
+  // moving In past Out carries Out along, so the entry keeps its length
+  const setIn = (e: LogoEntry, v: number): void => setEntry(e, { in: round2(v), out: e.out !== null && v > e.out ? round2(v + (e.out - e.in)) : e.out }, 'in');
+  const setOut = (e: LogoEntry, v: number | null): void => setEntry(e, { out: v === null ? null : round2(Math.max(e.in, v)) }, 'out');
+  const replay = (e: LogoEntry): void => {
+    player.seek(Math.max(0, e.in - 0.3));
     void player.play();
   };
+  const addEntry = (): void => {
+    const now = round2(player.now());
+    const ends = entries.map((e) => entryWindow(lg, e)[1]);
+    const busy = entries.some((e) => {
+      const [from, to] = entryWindow(lg, e);
+      return now >= from && now < to;
+    });
+    const at = busy ? Math.max(0, ...ends.filter(Number.isFinite)) + 1 : now;
+    up({ entries: [...entries, newEntry(at, at + entryLength(lg) + 5)] }, 'add');
+  };
+  const removeEntry = (e: LogoEntry): void => up({ entries: entries.filter((x) => x.id !== e.id) }, 'remove');
   return (
     <>
       <Group title={t('Image')}>
@@ -370,24 +389,47 @@ function LogoPanel() {
         </div>
         <Toggle label={t('Show logo')} checked={lg.enabled} disabled={!lg.imagePath} onChange={(v) => up({ enabled: v }, 'on')} />
       </Group>
-      <Group title={t('Fly-In')} aside={lg.imagePath ? <button className="btn ghost small w-72" onClick={replay}>{t('Replay')}</button> : undefined}>
-        <Select label={t('Style')} value={lg.transition} options={TRANSITIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ transition: v }, 'tr')} />
+      <Group title={t('Style')}>
+        <Select label={t('Entry')} value={lg.transition} options={TRANSITIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ transition: v }, 'tr')} />
         {(lg.transition === 'swing' || lg.transition === 'slide') && (
           <Select label={t('Direction')} value={lg.from} options={SIDES.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ from: v }, 'from')} />
         )}
         {lg.transition !== 'none' && lg.transition !== 'drop' && <Select label={t('Motion')} value={lg.easing} options={EASINGS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ easing: v }, 'ease')} />}
-        <Slider label={t('Starts at')} value={lg.start} min={0} max={30} step={0.1} digits={1} unit="s" onChange={(v) => up({ start: v }, 'start')} />
-        {lg.transition !== 'none' && <Slider label={t('Fly-in length')} value={lg.duration} min={0.1} max={10} step={0.1} digits={1} unit="s" onChange={(v) => up({ duration: v }, 'dur')} />}
+        {lg.transition !== 'none' && <Slider label={t('Entry length')} value={lg.duration} min={0.1} max={10} step={0.1} digits={1} unit="s" onChange={(v) => up({ duration: v }, 'dur')} />}
+        <Select label={t('Exit')} value={lg.exit} options={EXITS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ exit: v }, 'exit')} />
+        {lg.exit !== 'cut' && <Slider label={t('Exit length')} value={lg.exitDuration} min={0.1} max={5} step={0.1} digits={1} unit="s" onChange={(v) => up({ exitDuration: v }, 'exd')} />}
       </Group>
-      <Group title={t('Exit')}>
-        <Select label={t('Style')} value={lg.exit} options={EXITS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ exit: v }, 'exit')} />
-        {lg.exit !== 'stay' && (
-          <>
-            <Slider label={t('Stays for')} value={lg.hold} min={0} max={60} step={0.1} digits={1} unit="s" onChange={(v) => up({ hold: v }, 'hold')} />
-            {lg.exit !== 'cut' && <Slider label={t('Exit length')} value={lg.exitDuration} min={0.1} max={5} step={0.1} digits={1} unit="s" onChange={(v) => up({ exitDuration: v }, 'exd')} />}
-          </>
-        )}
-      </Group>
+      {entries.map((e, i) => (
+        <Group
+          key={e.id}
+          title={t('Entry {n}', { n: i + 1 })}
+          aside={
+            <span className="group-actions">
+              {lg.imagePath && (
+                <button className="btn ghost small w-72" onClick={() => replay(e)}>
+                  {t('Replay')}
+                </button>
+              )}
+              {entries.length > 1 && (
+                <button className="btn ghost small icon-only" title={t('Remove Entry {n}', { n: i + 1 })} aria-label={t('Remove Entry {n}', { n: i + 1 })} onClick={() => removeEntry(e)}>
+                  <Icon name="close" size={14} />
+                </button>
+              )}
+            </span>
+          }
+        >
+          <TimeField label={t('Enters At')} value={e.in} onChange={(v) => setIn(e, v ?? 0)} onPlayhead={() => setIn(e, player.now())} />
+          <TimeField label={t('Exits At')} value={e.out} emptyText={t('End')} onChange={(v) => setOut(e, v)} onPlayhead={() => setOut(e, player.now())} />
+          {overlaps.has(i + 1) && <p className="hint clamp-2">{t('Starts before the previous entry has left, so two logos show at once.')}</p>}
+        </Group>
+      ))}
+      <div className="add-entry">
+        <button className="btn small" onClick={addEntry}>
+          <Icon name="plus" size={14} />
+          {t('Add Entry')}
+        </button>
+        <p className="hint clamp-2">{t('Type times as minutes:seconds. Clear Exits At to keep the logo on until the end.')}</p>
+      </div>
       <Group title={t('Placement')}>
         <Select label={t('Corner')} value={lg.anchor} options={ANCHORS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ anchor: v }, 'anchor')} />
         <Slider label={t('Height')} value={lg.height} min={2} max={60} step={0.1} digits={1} unit="%" onChange={(v) => up({ height: v }, 'h')} />
