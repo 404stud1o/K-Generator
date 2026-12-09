@@ -15,6 +15,7 @@ export const ZH_HK: Record<string, string> = {
   Orange: '橙色',
   Green: '綠色',
   Blue: '藍色',
+  'Karaoke Blue': '卡拉OK藍',
   Purple: '紫色',
   'Custom colour': '自訂顏色',
   Reset: '重設',

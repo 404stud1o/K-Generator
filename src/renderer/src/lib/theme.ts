@@ -4,12 +4,13 @@
 // The default is the blue of the 404 Studio logo.
 export const DEFAULT_THEME = '#7AC3EC';
 
-// In rainbow order. Orange, green and blue are taken from the 404 Studio logo.
+// In rainbow order (sky blue before the deeper karaoke blue). Orange, green and blue are taken from the 404 Studio logo.
 export const THEME_PRESETS: { hex: string; name: string }[] = [
   { hex: '#E5383B', name: 'Red' },
   { hex: '#FF9F3C', name: 'Orange' },
   { hex: '#9CD435', name: 'Green' },
   { hex: '#7AC3EC', name: 'Blue' },
+  { hex: '#2B47EE', name: 'Karaoke Blue' },
   { hex: '#8A5CFF', name: 'Purple' }
 ];
 
