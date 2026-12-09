@@ -102,8 +102,8 @@ export function SettingsDialog() {
             label={t('Appearance')}
             value={appearance}
             options={[
-              { value: 'dark', label: t('Dark') },
               { value: 'light', label: t('Light') },
+              { value: 'dark', label: t('Dark') },
               { value: 'system', label: t('Match System') }
             ]}
             onChange={setAppearance}
@@ -216,6 +216,11 @@ export function SettingsDialog() {
           </div>
         </section>
       </div>
+      <footer>
+        <button className="link status-link" onClick={() => void kg.shell.openExternal('https://github.com/404stud1o/K-Generator/issues')}>
+          <Icon name="issue" size={14} /> {t('Report or Suggest an Issue')}
+        </button>
+      </footer>
     </dialog>
   );
 }

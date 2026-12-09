@@ -139,18 +139,6 @@ function Toasts() {
   );
 }
 
-function StatusBar() {
-  const t = useT();
-  return (
-    <footer className="statusbar">
-      <span>© 2026, 404 Studio.</span>
-      <button className="link status-link" onClick={() => void kg.shell.openExternal('https://github.com/404stud1o/K-Generator/issues')}>
-        <Icon name="issue" size={14} /> {t('Report or Suggest an Issue')}
-      </button>
-    </footer>
-  );
-}
-
 /** The app is a fixed window, not a document: no page scrolling, no text selection, no dragging images out. */
 function useAppShell(): void {
   useEffect(() => {
@@ -203,7 +191,6 @@ export function App() {
         <Splitter which="timeline" sign={-1} label="Resize the timeline" />
         <Timeline />
       </div>
-      <StatusBar />
       <ExportDialog />
       <SettingsDialog />
       <PromptDialog />

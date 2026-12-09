@@ -134,7 +134,7 @@ textarea {
 .app {
   height: 100%;
   display: grid;
-  grid-template-rows: 48px minmax(0, 1fr) var(--tl-h, 214px) 26px;
+  grid-template-rows: 48px minmax(0, 1fr) var(--tl-h, 240px);
   /* one column that never grows past the window, whatever its contents measure */
   grid-template-columns: minmax(0, 1fr);
 }
@@ -1798,21 +1798,18 @@ input[type='range']:active::-webkit-slider-thumb {
 
 /* ---------- status bar ---------- */
 
+/* the issue link sits in a bar along the bottom of the Settings window */
+.settings-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 18px;
+  border-top: 1px solid var(--line);
+}
+
 .status-link {
   width: 260px;
   justify-content: flex-end;
   white-space: nowrap;
-}
-
-.statusbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 12px;
-  background: var(--panel);
-  border-top: 1px solid var(--line);
-  color: var(--ink-3);
-  font-size: 12px;
 }
 
 /* ---------- export dialog ---------- */
@@ -1911,7 +1908,7 @@ input[type='range']:active::-webkit-slider-thumb {
 .toasts {
   position: fixed;
   right: 16px;
-  bottom: 40px;
+  bottom: 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2040,7 +2037,7 @@ input[type='range']:active::-webkit-slider-thumb {
 }
 
 .settings-body {
-  max-height: calc(100vh - 140px);
+  max-height: calc(100vh - 190px);
   overflow-y: auto;
 }
 
@@ -2256,7 +2253,7 @@ input[type='range']:active::-webkit-slider-thumb {
 .keytips-hint {
   position: fixed;
   left: 50%;
-  bottom: 34px;
+  bottom: 16px;
   transform: translateX(-50%);
   padding: 6px 12px;
   border-radius: 8px;
