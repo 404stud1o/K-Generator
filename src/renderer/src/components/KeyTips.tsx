@@ -15,6 +15,7 @@ const SELECTOR = [
   '[role="tab"]',
   '[role="option"]:not([aria-disabled="true"])',
   '[role="separator"][tabindex]',
+  '[role="slider"][tabindex]',
   'label.toggle:not(.is-disabled)',
   'input[type="range"]:not(:disabled)',
   'input:not([type]):not(:disabled)',
@@ -28,7 +29,7 @@ const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 /** where KeyTips look: an open dropdown, else the topmost open dialog, else the whole app */
 function scope(): HTMLElement {
-  const dd = document.querySelector<HTMLElement>('.dropdown, .menu[role="menu"]');
+  const dd = document.querySelector<HTMLElement>('.dropdown, .color-pop, .menu[role="menu"]');
   if (dd) return dd;
   const dialogs = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')];
   return dialogs[dialogs.length - 1] ?? document.body;
@@ -108,7 +109,7 @@ function press(el: HTMLElement): 'stay' | 'leave' | 'maybe' {
     el.querySelector('input')?.click();
     return 'leave';
   }
-  if (el.matches('input, textarea, [role="separator"]')) {
+  if (el.matches('input, textarea, [role="separator"], [role="slider"]')) {
     el.focus();
     if (el instanceof HTMLInputElement && el.type !== 'range') el.select();
     return 'leave';

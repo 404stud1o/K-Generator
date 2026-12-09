@@ -355,4 +355,11 @@ export const ZH_HK: Record<string, string> = {
   'First Beat': '第一拍',
   'Use Playhead': '使用播放位置',
   'Use the playhead position as the first beat': '以目前播放位置作為第一拍',
+  // colour picker
+  'Saturation and brightness': '飽和度及亮度',
+  Hue: '色相',
+  Before: '之前',
+  'Hex colour': '十六進制顏色',
+  'Pick a colour from the screen': '從畫面選取顏色',
+  Swatches: '色板',
 };

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { ColorPicker, normaliseHex } from './ColorPicker';
 import { t } from '../lib/i18n';
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
@@ -75,12 +76,23 @@ export function Slider(props: {
 
 export function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const [text, setText] = useState(value.toUpperCase());
+  const [open, setOpen] = useState(false);
+  const swatch = useRef<HTMLButtonElement>(null);
   useEffect(() => setText(value.toUpperCase()), [value]);
   return (
     <div className="color-field">
       <span className="slider-label">{titleCase(label)}</span>
       <span className="color-input">
-        <input type="color" value={value} onChange={(e) => onChange(e.target.value.toUpperCase())} aria-label={label} />
+        <button
+          ref={swatch}
+          type="button"
+          className="color-swatch"
+          style={{ background: value }}
+          aria-label={label}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        />
         <input
           className="hex"
           value={text}
@@ -88,9 +100,8 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
           spellCheck={false}
           onChange={(e) => setText(e.target.value)}
           onBlur={() => {
-            const v = text.trim().replace(/^([^#])/, '#$1').toUpperCase();
-            if (/^#[0-9A-F]{6}$/.test(v)) onChange(v);
-            else if (/^#[0-9A-F]{3}$/.test(v)) onChange(('#' + v.slice(1).split('').map((c) => c + c).join('')).toUpperCase());
+            const v = normaliseHex(text);
+            if (v) onChange(v);
             else setText(value.toUpperCase());
           }}
           onKeyDown={(e) => {
@@ -99,6 +110,7 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
           aria-label={label + ' hex'}
         />
       </span>
+      {open && swatch.current && <ColorPicker value={value} label={label} anchor={swatch.current} onChange={onChange} onClose={() => setOpen(false)} />}
     </div>
   );
 }
