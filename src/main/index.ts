@@ -13,12 +13,16 @@ import { cancelExport, runExport } from './exporter';
 import { deleteStyle, listStyles, openProject, readSettings, recentProjects, saveProject, saveStyle, writeSettings } from './store';
 import { killAll } from './proc';
 import { installDevHook } from './devhook';
+import { checkForUpdates, downloadUpdate, initUpdater, installUpdate, keepAddonSafe, updateState } from './updater';
 
 registerSchemes();
 
 const SEPARATION_URL = `https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/${SEPARATION_MODEL_FILE}`;
 let win: BrowserWindow | null = null;
 let dirty = false;
+let closeApproved = false;
+let closeAsked = false;
+let closeFallback: ReturnType<typeof setTimeout> | undefined;
 const aborts = new Map<string, AbortController>();
 
 function iconPath(): string {
@@ -47,17 +51,30 @@ function createWindow(): void {
   });
   win.once('ready-to-show', () => win?.show());
   installDevHook(win);
+  // Unsaved work: the renderer shows its own styled prompt and calls app:close-now when it is fine to close.
+  // If the renderer does not answer (hung or still loading), fall back to the native box.
   win.on('close', (e) => {
-    if (!dirty || !win) return;
-    const choice = dialog.showMessageBoxSync(win, {
-      type: 'question',
-      buttons: ['Discard changes', 'Cancel'],
-      defaultId: 1,
-      cancelId: 1,
-      message: 'This project has unsaved changes.',
-      detail: 'Close without saving?'
-    });
-    if (choice === 1) e.preventDefault();
+    if (!dirty || !win || closeApproved) return;
+    e.preventDefault();
+    if (closeAsked) return;
+    closeAsked = true;
+    send('app:close-request');
+    closeFallback = setTimeout(() => {
+      closeAsked = false;
+      if (!win || win.isDestroyed()) return;
+      const choice = dialog.showMessageBoxSync(win, {
+        type: 'question',
+        buttons: ['Close Without Saving', 'Cancel'],
+        defaultId: 1,
+        cancelId: 1,
+        message: 'This project has unsaved changes.',
+        detail: 'Close without saving?'
+      });
+      if (choice === 0) {
+        closeApproved = true;
+        win.close();
+      }
+    }, 2500);
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) void shell.openExternal(url);
@@ -222,7 +239,27 @@ function registerIpc(): void {
   ipcMain.on('app:dirty', (_e, d: boolean) => {
     dirty = d;
   });
+  // the renderer has seen the close request and is showing its prompt
+  ipcMain.on('app:close-ack', () => {
+    if (closeFallback) clearTimeout(closeFallback);
+    closeFallback = undefined;
+  });
+  // the user chose: close (after saving or discarding), or keep the window open
+  ipcMain.on('app:close-answer', (_e, close: boolean) => {
+    closeAsked = false;
+    if (!close || !win) return;
+    closeApproved = true;
+    win.close();
+  });
   ipcMain.handle('path:ext', wrap((p: string) => extname(p)));
+  ipcMain.handle('update:check', wrap(() => checkForUpdates()));
+  ipcMain.handle('update:download', wrap(() => downloadUpdate()));
+  ipcMain.handle('update:state', wrap(() => updateState()));
+  ipcMain.handle('update:install', wrap(() => {
+    // the renderer has already dealt with unsaved work
+    closeApproved = true;
+    return installUpdate();
+  }));
 }
 
 app.whenReady().then(() => {
@@ -233,7 +270,13 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'local-fonts' || permission === 'clipboard-sanitized-write'));
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'local-fonts');
   registerIpc();
+  initUpdater((st) => send('update', st));
   createWindow();
+  void keepAddonSafe();
+  // look for a newer version a little after start-up, unless the user turned that off
+  setTimeout(() => {
+    if (app.isPackaged && readSettings().checkUpdates !== false) void checkForUpdates();
+  }, 8000);
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

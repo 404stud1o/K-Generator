@@ -10,6 +10,7 @@ import type {
   Project,
   StyleProfile,
   ToolStatus,
+  UpdateState,
   VideoSource
 } from '../shared/types';
 
@@ -30,6 +31,7 @@ export interface SettingsData {
   appearance: 'dark' | 'light' | 'system';
   surface: 'tinted' | 'neutral';
   exportDefaults: Partial<ExportDefaults>;
+  checkUpdates: boolean;
 }
 
 const api = {
@@ -85,7 +87,32 @@ const api = {
   },
   app: {
     info: () => call<{ version: string; platform: string; arch: string }>('app:info'),
-    setDirty: (dirty: boolean) => ipcRenderer.send('app:dirty', dirty)
+    setDirty: (dirty: boolean) => ipcRenderer.send('app:dirty', dirty),
+    /** called when the window is closing with unsaved work; answer with closeAnswer */
+    onCloseRequest: (cb: () => void) => {
+      const fn = (): void => {
+        ipcRenderer.send('app:close-ack');
+        cb();
+      };
+      ipcRenderer.on('app:close-request', fn);
+      return (): void => {
+        ipcRenderer.removeListener('app:close-request', fn);
+      };
+    },
+    closeAnswer: (close: boolean) => ipcRenderer.send('app:close-answer', close)
+  },
+  update: {
+    check: () => call<UpdateState>('update:check'),
+    state: () => call<UpdateState>('update:state'),
+    download: () => call<void>('update:download'),
+    install: () => call<void>('update:install'),
+    onState: (cb: (s: UpdateState) => void) => {
+      const fn = (_e: unknown, s: UpdateState): void => cb(s);
+      ipcRenderer.on('update', fn);
+      return (): void => {
+        ipcRenderer.removeListener('update', fn);
+      };
+    }
   },
   onProgress: (cb: (p: Progress & { task: string }) => void) => {
     const fn = (_e: unknown, p: Progress & { task: string }): void => cb(p);

@@ -8,10 +8,13 @@ import { peaks, player } from '../lib/player';
 import { Toggle, useRaf } from './controls';
 
 const RULER = 22;
-const WAVE = 56;
 const LINEBAR = 16;
 const WORDS = 40;
-const HEIGHT = RULER + WAVE + LINEBAR + WORDS + 10;
+/** the waveform lane takes whatever height is left after the fixed lanes */
+const MIN_WAVE = 24;
+const BOTTOM_PAD = 10;
+/** spare seconds past the end so the last words can be scrolled clear of the edge */
+const TAIL = 4;
 
 type Drag =
   | { kind: 'seek' }
@@ -32,6 +35,11 @@ export function Timeline() {
   const [pps, setPps] = useState(80); // pixels per second
   const scroll = useRef(0); // seconds at left edge
   const [width, setWidth] = useState(800);
+  const [height, setHeight] = useState(144);
+  const bar = useRef<HTMLDivElement>(null);
+  const syncing = useRef(false);
+  const WAVE = Math.max(MIN_WAVE, height - RULER - LINEBAR - WORDS - BOTTOM_PAD);
+  const HEIGHT = height;
   const [snap, setSnap] = useState(true);
   const [tap, setTap] = useState(false);
   const drag = useRef<Drag | null>(null);
@@ -55,11 +63,22 @@ export function Timeline() {
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    const ro = new ResizeObserver(() => {
+      setWidth(el.clientWidth);
+      setHeight(Math.max(RULER + MIN_WAVE + LINEBAR + WORDS + BOTTOM_PAD, el.clientHeight));
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
+  const span = Math.max(duration, ...lines.map(lineEnd), 0) + TAIL;
+  // read through a ref: listeners set up in effects outlive the render they were made in
+  const live = useRef({ span, width, pps });
+  live.current = { span, width, pps };
+  const clampScroll = (v: number, at?: number): number => {
+    const L = live.current;
+    return Math.max(0, Math.min(v, Math.max(0, L.span - L.width / (at ?? L.pps))));
+  };
   const x = (time: number): number => (time - scroll.current) * pps;
   const time = (px: number): number => px / pps + scroll.current;
 
@@ -79,7 +98,19 @@ export function Timeline() {
     // follow the playhead while playing
     if (player.playing && !drag.current) {
       const px = x(now);
-      if (px > width * 0.8 || px < 0) scroll.current = Math.max(0, now - (width * 0.2) / pps);
+      if (px > width * 0.8 || px < 0) scroll.current = clampScroll(now - (width * 0.2) / pps);
+    }
+    // keep the scrollbar in step with wheel scrolling, zoom and playhead following
+    const sb = bar.current;
+    if (sb && !syncing.current) {
+      const want = Math.round(scroll.current * pps);
+      if (Math.abs(sb.scrollLeft - want) > 1) {
+        const before = sb.scrollLeft;
+        syncing.current = true;
+        sb.scrollLeft = want;
+        // no scroll event comes when the position did not actually move
+        if (sb.scrollLeft === before) syncing.current = false;
+      }
     }
     const col = { ink: css('--ink'), ink2: css('--ink-2'), ink3: css('--ink-3'), line: css('--line'), raised: css('--raised'), sung: css('--sung'), sungHi: css('--sung-hi'), cue: css('--cue'), panel: css('--panel') };
 
@@ -189,7 +220,7 @@ export function Timeline() {
         const now = player.now();
         const px = (now - scroll.current) * pps;
         if (px < 0 || px > width - 20) {
-          scroll.current = Math.max(0, now - (width * 0.2) / pps);
+          scroll.current = clampScroll(now - (width * 0.2) / pps);
           force((n) => n + 1);
         }
       }),
@@ -297,10 +328,10 @@ export function Timeline() {
       const r = canvas.current!.getBoundingClientRect();
       const anchor = time(e.clientX - r.left);
       const next = Math.min(600, Math.max(8, pps * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
-      scroll.current = Math.max(0, anchor - (e.clientX - r.left) / next);
+      scroll.current = clampScroll(anchor - (e.clientX - r.left) / next, next);
       setPps(next);
     } else {
-      scroll.current = Math.max(0, scroll.current + (e.deltaY + e.deltaX) / pps);
+      scroll.current = clampScroll(scroll.current + (e.deltaY + e.deltaX) / pps);
       force((n) => n + 1);
     }
   };
@@ -375,8 +406,8 @@ export function Timeline() {
     <section className="timeline">
       <div className="timeline-bar">
         <span className="tl-title">{t('Timing')}</span>
-        <span className="tl-toggle"><Toggle label={t('Snap to beats')} checked={snap} disabled={!tempo} onChange={setSnap} /></span>
-        <span className="tl-toggle"><Toggle label={t('Tap to time')} checked={tap} onChange={setTap} hint={t('Play the song and hold K while each word is sung.')} /></span>
+        <span className="tl-toggle"><Toggle label={t('Snap to Beats')} checked={snap} disabled={!tempo} onChange={setSnap} /></span>
+        <span className="tl-toggle"><Toggle label={t('Tap to Time')} checked={tap} onChange={setTap} hint={t('Play the song and hold K while each word is sung.')} /></span>
         <span className="hint keys one-line">{tap ? t('Hold K for each word while the song plays.') : t('Drag words to move them, drag their edges to resize. ← → nudge, Alt+← → change length, [ ] set to playhead.')}</span>
         <label className="zoom">
           <span className="zoom-label">{t('Zoom')}</span>
@@ -387,6 +418,21 @@ export function Timeline() {
       <div className="timeline-canvas" ref={wrap}>
         <canvas ref={canvas} style={{ width, height: HEIGHT }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} />
         {duration === 0 && <div className="timeline-empty">{t('The timeline fills in once you add a video or audio track.')}</div>}
+      </div>
+      <div
+        className="timeline-scroll"
+        ref={bar}
+        aria-label={t('Scroll the timeline')}
+        onScroll={(e) => {
+          if (syncing.current) {
+            syncing.current = false;
+            return;
+          }
+          scroll.current = clampScroll(e.currentTarget.scrollLeft / pps);
+          force((n) => n + 1);
+        }}
+      >
+        <div style={{ width: Math.max(width, span * pps) }} />
       </div>
     </section>
   );

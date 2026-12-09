@@ -63,6 +63,22 @@ body,
   overflow: hidden;
 }
 
+/* an app window, not a page: nothing to highlight, copy or drag out except what you type */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input:not([type='range']):not([type='checkbox']),
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
 button,
 input,
 select,
@@ -118,14 +134,109 @@ textarea {
 .app {
   height: 100%;
   display: grid;
-  grid-template-rows: 48px minmax(0, 1fr) auto 26px;
+  grid-template-rows: 48px minmax(0, 1fr) var(--tl-h, 214px) 26px;
+  /* one column that never grows past the window, whatever its contents measure */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .workspace {
+  position: relative;
   display: grid;
-  grid-template-columns: 284px minmax(0, 1fr) 328px;
+  grid-template-columns: var(--left-w, 284px) minmax(0, 1fr) var(--right-w, 340px);
   min-height: 0;
   border-bottom: 1px solid var(--line);
+}
+
+/* ---------- panel resize handles ---------- */
+
+.splitter {
+  position: absolute;
+  z-index: 6;
+  touch-action: none;
+}
+
+.splitter::after {
+  content: '';
+  position: absolute;
+  background: var(--sung-hi);
+  opacity: 0;
+  transition: opacity 140ms var(--ease-out);
+}
+
+.splitter:hover::after,
+.splitter:focus-visible::after,
+:root[data-resizing] .splitter:active::after {
+  opacity: 1;
+  transition-delay: 80ms;
+}
+
+.splitter:focus-visible {
+  outline: none;
+}
+
+.splitter-x {
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+}
+
+.splitter-x::after {
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+}
+
+.splitter-left {
+  left: calc(var(--left-w, 284px) - 4px);
+}
+
+.splitter-right {
+  right: calc(var(--right-w, 340px) - 4px);
+}
+
+.splitter-y {
+  left: 0;
+  right: 0;
+  top: -4px;
+  height: 8px;
+  cursor: row-resize;
+}
+
+.splitter-y::after {
+  left: 0;
+  right: 0;
+  top: 3px;
+  height: 2px;
+}
+
+:root[data-resizing='x'],
+:root[data-resizing='x'] * {
+  cursor: col-resize !important;
+}
+
+:root[data-resizing='y'],
+:root[data-resizing='y'] * {
+  cursor: row-resize !important;
+}
+
+/* the preview and timeline redraw while a handle is dragged; keep pointer events on the handle */
+:root[data-resizing] iframe,
+:root[data-resizing] canvas {
+  pointer-events: none;
+}
+
+.timeline-slot {
+  position: relative;
+  display: flex;
+  min-height: 0;
+}
+
+.timeline-slot > .timeline {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
 }
 
 /* ---------- top bar ---------- */
@@ -511,7 +622,10 @@ small.clamp-2 {
   overflow-y: auto;
   min-height: 0;
   flex: 1;
-  padding: 4px 12px 16px;
+  /* the scrollbar's room is always kept, so the right edge of the content lines up
+     with the bars above it whether or not the panel scrolls */
+  scrollbar-gutter: stable;
+  padding: 4px 2px 16px 12px;
 }
 
 .block {
@@ -777,8 +891,11 @@ small.clamp-2 {
 }
 
 .unit {
+  display: inline-block;
+  width: 16px;
   color: var(--ink-3);
   font-size: 11px;
+  text-align: left;
 }
 
 input[type='range'] {
@@ -971,6 +1088,7 @@ input[type='range']:active::-webkit-slider-thumb {
 }
 
 .toggle {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -1168,12 +1286,35 @@ input[type='range']:active::-webkit-slider-thumb {
   flex: none;
 }
 
-.profile-actions,
 .row-actions {
   display: flex;
   gap: 6px;
   align-items: center;
   flex-wrap: wrap;
+}
+
+/* equal buttons spanning the panel, the same width in every language */
+.profile-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.profile-actions .btn:not(.icon-only) {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
+.lyrics-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 52px 52px;
+  gap: 6px;
+}
+
+.lyrics-tools .btn {
+  width: auto;
+  min-width: 0;
 }
 
 .spacer {
@@ -1530,6 +1671,7 @@ input[type='range']:active::-webkit-slider-thumb {
   background: var(--panel);
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
 
 .timeline-bar {
@@ -1600,7 +1742,40 @@ input[type='range']:active::-webkit-slider-thumb {
 
 .timeline-canvas {
   position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
   touch-action: none;
+}
+
+.timeline-scroll {
+  flex: none;
+  height: 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--well);
+  border-top: 1px solid var(--line);
+}
+
+.timeline-scroll > div {
+  height: 1px;
+}
+
+.timeline-scroll::-webkit-scrollbar {
+  height: 13px;
+}
+
+.timeline-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--line);
+  border: 3px solid transparent;
+  border-radius: 8px;
+  background-clip: padding-box;
+  min-width: 40px;
+}
+
+.timeline-scroll::-webkit-scrollbar-thumb:hover,
+.timeline-scroll::-webkit-scrollbar-thumb:active {
+  background-color: var(--ink-3);
 }
 
 .timeline-canvas canvas {
@@ -1780,12 +1955,8 @@ input[type='range']:active::-webkit-slider-thumb {
   }
 }
 
-/* narrower windows: tighten the side panels */
+/* narrower windows: drop the long timeline hint (panel widths are the user's, see lib/layout.ts) */
 @media (max-width: 1300px) {
-  .workspace {
-    grid-template-columns: 250px minmax(0, 1fr) 300px;
-  }
-
   .timeline-bar .hint.keys {
     display: none;
   }
@@ -1941,9 +2112,151 @@ input[type='range']:active::-webkit-slider-thumb {
   gap: 12px;
 }
 
+/* the studio logo is shown, never handed out: no dragging, saving or selecting */
+.studio-logo {
+  flex: none;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
 .settings-section.about div {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+/* tab widths are fixed shares sized for the longest label (Countdown), so they never move with language */
+.inspector .tabs {
+  grid-auto-flow: row;
+  grid-template-columns: 1fr 1.42fr 0.86fr 0.95fr;
+}
+
+/* ---------- prompts (save, discard, delete) ---------- */
+
+.prompt-dialog {
+  width: min(440px, calc(100vw - 48px));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+
+.prompt-dialog[open] {
+  animation: dialog-in 180ms var(--ease-out);
+}
+
+.prompt-dialog::backdrop {
+  background: rgba(6, 9, 16, 0.6);
+}
+
+.prompt-body {
+  padding: 20px 20px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prompt-body h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.prompt-body p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.prompt-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 20px 18px;
+}
+
+/* Cancel keeps a visible edge so all three choices read as buttons */
+.prompt-dialog .btn.ghost {
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.prompt-dialog .btn.ghost:hover:not(:disabled) {
+  border-color: var(--ink-3);
+}
+
+.btn.danger {
+  background: var(--cue);
+  border-color: var(--cue);
+  color: #FFFFFF;
+}
+
+.btn.danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* ---------- KeyTips (Alt / Option) ---------- */
+
+.keytips {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.keytip {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--stage);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  animation: keytip-in 120ms var(--ease-out);
+}
+
+.keytip b {
+  font-weight: 600;
+  opacity: 0.45;
+}
+
+@keyframes keytip-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -40%);
+  }
+}
+
+.keytips-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 12px;
+  white-space: nowrap;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keytip,
+  .prompt-dialog[open] {
+    animation: none;
+  }
 }

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>The K·Generator</title>
+  <!-- tile -->
+  <rect x="16" y="16" width="480" height="480" rx="100" ry="100" fill="#151B2A"/>
+  <!-- countdown: three dots to go, the fourth already sung -->
+  <g stroke="#000000" stroke-width="5">
+    <circle cx="120" cy="150" r="31" fill="#FFFFFF"/>
+    <circle cx="211" cy="150" r="31" fill="#FFFFFF"/>
+    <circle cx="302" cy="150" r="31" fill="#FFFFFF"/>
+    <circle cx="395" cy="150" r="31" fill="#2B47EE"/>
+  </g>
+  <!-- K, white fill with a black karaoke outline -->
+  <path d="M178 232 H236 V288 L292 232 H366 L276 322 L368 414 H292 L236 354 V414 H178 Z" fill="#FFFFFF" stroke="#000000" stroke-width="7" stroke-linejoin="round"/>
+</svg>

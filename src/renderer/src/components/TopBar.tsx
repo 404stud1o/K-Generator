@@ -55,7 +55,7 @@ export function TopBar() {
         <button className="btn ghost w-88" onClick={() => void openProject()}>
           <Icon name="folder" /> {t('Open')}
         </button>
-        <button className="btn ghost icon-only" aria-label={t('Recent Projects')} aria-expanded={menu} onClick={() => setMenu(!menu)}>
+        <button className="btn ghost icon-only" aria-label={t('Recent Projects')} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
           <Icon name="dots" />
         </button>
         {menu && (

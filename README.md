@@ -16,6 +16,9 @@ Runs on Windows (with or without an NVIDIA GPU) and macOS (Apple Silicon or Inte
 - **Mixer.** Faders, mute, solo and offset for every audio track, plus a master fader with meters.
 - **Style profiles** you can save, update, share and import (`.kgstyle`), and **projects** you can save and reopen (`.kgen`).
 - **Export** to MP4, MOV, MKV or WebM with H.264, HEVC, AV1, VP9 or ProRes, and AAC, FLAC, ALAC, Opus, MP3, PCM or AC-3 audio (FLAC in MP4 included). GPU encoders (NVENC, VideoToolbox, AMF, Quick Sync) are used when present. Audio-only exports to M4A, MP3, FLAC, WAV, Ogg or MKA.
+- **Your layout.** Drag the edges of the side panels and the top of the timeline to resize them; double-click an edge to reset it.
+- **Keyboard first.** Tap Alt (Option on a Mac) or press F10 and every control shows a letter code; type it to press that control. Esc steps back.
+- **Updates.** The app checks this repository's releases when it starts (switch this off in Settings). On Windows it downloads the new version and installs it when you restart; on macOS it opens the download page.
 - English (UK) and Traditional Chinese (Hong Kong) interface.
 
 ## Develop
@@ -38,7 +41,7 @@ npm run dist:win  # Windows installer in ./release
 npm run dist:mac  # macOS DMG in ./release
 ```
 
-Tagging `v*` runs `.github/workflows/build.yml`, which builds the Windows installer and both macOS DMGs and attaches them to a draft release.
+Tagging `v*` runs `.github/workflows/build.yml`, which builds the Windows installer and both macOS DMGs and attaches them to a draft release. Publishing that release is what makes installed copies offer the update: Windows reads `latest.yml` from it, macOS reads the release itself.
 
 ## How it works
 

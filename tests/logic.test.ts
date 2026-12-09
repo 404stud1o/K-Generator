@@ -1,3 +1,4 @@
+import { compareVersions } from '../src/shared/version';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MixedFFT, hann, stft, istft, onsetEnvelope, estimateTempo, trackBeats } from '../src/main/analysis/dsp';
@@ -148,4 +149,11 @@ test('planLines alternates slots and adds a countdown to the first line', () => 
   assert.equal(first.countdown!.vanish[3], 8.5); // rightmost goes first
   assert.ok(plan.lines[4]!.countdown, 'new verse after a long gap gets a countdown');
   assert.equal(plan.lines[1]!.showFrom, first.showFrom, 'second line appears with the first');
+});
+
+test('compareVersions orders release tags', () => {
+  assert.equal(compareVersions('v0.0.2', '0.0.1'), 1);
+  assert.equal(compareVersions('0.1.0', '0.0.9'), 1);
+  assert.equal(compareVersions('1.0.0', '1.0.0'), 0);
+  assert.equal(compareVersions('0.0.1', 'v0.0.10'), -1);
 });

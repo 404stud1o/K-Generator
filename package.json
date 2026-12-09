@@ -13,10 +13,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "tsx --test tests/*.test.ts",
     "fetch-binaries": "node scripts/fetch-binaries.mjs",
-    "dist:win": "npm run build && electron-builder --win --x64",
-    "dist:mac": "npm run build && electron-builder --mac"
+    "dist:win": "npm run build && electron-builder --win --x64 --publish never",
+    "dist:mac": "npm run build && electron-builder --mac --publish never"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "fft.js": "^4.0.4",
     "onnxruntime-node": "^1.31.1",
     "opencc-js": "^1.4.2"

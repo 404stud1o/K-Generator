@@ -99,18 +99,16 @@ function ProfileBar() {
                 <button
                   className="btn ghost small icon-only"
                   aria-label={t('Delete style')}
-                  onClick={() => {
-                    if (window.confirm(t('Delete the style “{name}”?', { name: style.name }))) void deleteStyle(style.id);
-                  }}
+                  onClick={() => void deleteStyle(style.id, style.name)}
                 >
                   <Icon name="trash" size={14} />
                 </button>
               </>
             )}
-            <button className="btn ghost small w-72" onClick={() => void importStyle()}>
+            <button className="btn small w-72" onClick={() => void importStyle()}>
               {t('Import')}
             </button>
-            <button className="btn ghost small w-72" onClick={() => void exportStyle()}>
+            <button className="btn small w-72" onClick={() => void exportStyle()}>
               {t('Share')}
             </button>
           </div>
@@ -236,7 +234,7 @@ function CountdownPanel() {
           onChange={(v) => up({ mode: v }, 'mode')}
         />
         {cd.mode === 'beats' && (
-          <p className="hint clamp-2">{tempo ? t('Following the detected tempo, {bpm} BPM.', { bpm: tempo.bpm }) : t('No tempo yet. Run Analyse, or the dots fall back to seconds.')}</p>
+          <p className={tempo ? 'hint one-line' : 'hint clamp-2'}>{tempo ? t('Following the detected tempo, {bpm} BPM.', { bpm: tempo.bpm }) : t('No tempo yet. Run Analyse, or the dots fall back to seconds.')}</p>
         )}
         {cd.mode === 'seconds' && <Slider label={t('Seconds per dot')} value={cd.interval} min={0.25} max={3} step={0.05} digits={2} unit="s" onChange={(v) => up({ interval: v }, 'int')} />}
         <Slider label={t('Dots')} value={cd.count} min={1} max={8} onChange={(v) => up({ count: Math.round(v) }, 'n')} />

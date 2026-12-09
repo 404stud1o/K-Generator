@@ -2,9 +2,17 @@ appId: studio.404.kgenerator
 productName: The K·Generator
 executableName: K-Generator
 copyright: © 2026 404 Studio
+# Installed copies look for updates in this repository's GitHub releases
+publish:
+  provider: github
+  owner: 404stud1o
+  repo: K-Generator
+  releaseType: release
 directories:
   output: release
   buildResources: assets/build
+# Platform sections repeat the whole list: a platform list made only of exclusions
+# would otherwise fall back to packing every file in the project.
 files:
   - out/**
   - package.json
@@ -25,6 +33,9 @@ win:
       arch: [x64]
   icon: assets/brand/app-icon.png
   files:
+    - out/**
+    - package.json
+    - "!**/*.map"
     - "!node_modules/onnxruntime-node/bin/napi-v6/linux/**"
     - "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**"
     - "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**"
@@ -47,6 +58,9 @@ mac:
   hardenedRuntime: false
   artifactName: K-Generator-${version}-macOS-${arch}.${ext}
   files:
+    - out/**
+    - package.json
+    - "!**/*.map"
     - "!node_modules/onnxruntime-node/bin/napi-v6/linux/**"
     - "!node_modules/onnxruntime-node/bin/napi-v6/win32/**"
 dmg:

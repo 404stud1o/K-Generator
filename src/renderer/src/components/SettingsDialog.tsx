@@ -3,11 +3,12 @@ import { useStore } from '../lib/store';
 import { useT } from '../lib/i18n';
 import { kg, errText } from '../lib/api';
 import { DEFAULT_THEME, THEME_PRESETS, applyTheme, type Appearance, type Surface } from '../lib/theme';
-import { ColorField, Icon, Segmented, Select, Slider } from './controls';
+import { ColorField, Icon, Segmented, Select, Slider, Toggle } from './controls';
+import { checkNow, restartToUpdate, startDownload, useUpdate } from '../lib/updates';
 import type { ExportDefaults } from '@shared/types';
 import { AUDIO_CODECS, CONTAINERS, FPS_OPTIONS, HEIGHTS, VIDEO_CODECS, container, isAudioOnly } from '@shared/formats';
 import { FACTORY_DEFAULTS, fixCombo } from '../lib/exportPrefs';
-import appIcon from '../../../../assets/brand/app-icon.png';
+import studioLogo from '../../../../assets/brand/logo_v2_1x1_circled.png';
 
 export function setThemeColor(hex: string): void {
   useStore.getState().set({ themeColor: hex });
@@ -75,7 +76,7 @@ export function SettingsDialog() {
         ['FFmpeg', tools.ffmpeg && tools.ffprobe],
         ['Whisper (tiny)', tools.whisper && tools.whisperModel],
         ['yt-dlp', tools.ytdlp],
-        [t('Vocal isolation add-on'), tools.separationModel && tools.onnxRuntime]
+        [t('Vocal Isolation Add-On'), tools.separationModel && tools.onnxRuntime]
       ]
     : [];
 
@@ -172,7 +173,7 @@ export function SettingsDialog() {
           <div className="settings-row">
             {tools && !tools.separationModel && tools.onnxRuntime && (
               <button className="btn small w-180" disabled={addonBusy} onClick={() => void getAddon()}>
-                {t('Download vocal isolation')}
+                {t('Download Vocal Isolation')}
               </button>
             )}
             <button
@@ -185,7 +186,7 @@ export function SettingsDialog() {
                   .catch((e) => setYtMsg(errText(e)));
               }}
             >
-              {t('Update YouTube downloader')}
+              {t('Update YouTube Downloader')}
             </button>
             <span className="hint one-line" title={ytMsg}>
               {ytMsg}
@@ -193,8 +194,19 @@ export function SettingsDialog() {
           </div>
         </section>
 
+        <UpdatesSection />
+
         <section className="settings-section about">
-          <img src={appIcon} alt="" width={40} height={40} />
+          <img
+            className="studio-logo"
+            src={studioLogo}
+            alt="404 Studio"
+            width={44}
+            height={44}
+            draggable={false}
+            onDragStart={(e) => e.preventDefault()}
+            onContextMenu={(e) => e.preventDefault()}
+          />
           <div>
             <strong>The K·Generator</strong>
             <span className="hint one-line">
@@ -291,6 +303,60 @@ function ExportDefaultsSection() {
         ]}
         onChange={(v) => patch({ speed: v })}
       />
+    </section>
+  );
+}
+
+function UpdatesSection() {
+  const t = useT();
+  const status = useUpdate((u) => u.status);
+  const [auto, setAuto] = useState(true);
+  useEffect(() => {
+    void kg.settings.get().then((s) => setAuto(s.checkUpdates !== false));
+  }, []);
+  const line =
+    status.state === 'checking'
+      ? t('Checking for updates…')
+      : status.state === 'none'
+        ? t('You have the latest version.')
+        : status.state === 'available'
+          ? t('Version {v} is available.', { v: status.version })
+          : status.state === 'downloading'
+            ? t('Downloading version {v}: {p}%', { v: status.version, p: status.percent })
+            : status.state === 'ready'
+              ? t('Version {v} is ready to install.', { v: status.version })
+              : status.state === 'error'
+                ? t('Could not check for updates: {why}', { why: status.message })
+                : '';
+  return (
+    <section className="settings-section">
+      <h3>{t('Updates')}</h3>
+      <Toggle
+        label={t('Check for updates when the app starts')}
+        checked={auto}
+        onChange={(v) => {
+          setAuto(v);
+          void kg.settings.set({ checkUpdates: v });
+        }}
+      />
+      <div className="settings-row">
+        {status.state === 'available' ? (
+          <button className="btn small primary w-180" onClick={() => void startDownload()}>
+            {status.canInstall ? t('Download Update') : t('Open Download Page')}
+          </button>
+        ) : status.state === 'ready' ? (
+          <button className="btn small primary w-180" onClick={() => void restartToUpdate()}>
+            {t('Restart & Update')}
+          </button>
+        ) : (
+          <button className="btn small w-180" disabled={status.state === 'checking' || status.state === 'downloading'} onClick={() => void checkNow()}>
+            {t('Check for Updates')}
+          </button>
+        )}
+        <span className="hint one-line" title={line}>
+          {line}
+        </span>
+      </div>
     </section>
   );
 }

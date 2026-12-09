@@ -3,7 +3,9 @@ import { useStore } from './lib/store';
 import { useT } from './lib/i18n';
 import { kg } from './lib/api';
 import { player } from './lib/player';
-import { newProject, openProject, refreshStyles, saveProject } from './lib/actions';
+import { confirmDiscard, newProject, openProject, refreshStyles, saveProject } from './lib/actions';
+import { useLayout } from './lib/layout';
+import { watchUpdates } from './lib/updates';
 import { TopBar } from './components/TopBar';
 import { MediaPanel } from './components/MediaPanel';
 import { Preview } from './components/Preview';
@@ -13,6 +15,9 @@ import { ExportDialog } from './components/ExportDialog';
 import { SettingsDialog } from './components/SettingsDialog';
 import { applyTheme } from './lib/theme';
 import { Icon } from './components/controls';
+import { Splitter } from './components/Splitter';
+import { PromptDialog } from './components/PromptDialog';
+import { KeyTips } from './components/KeyTips';
 
 function useBoot(): void {
   useEffect(() => {
@@ -32,10 +37,19 @@ function useBoot(): void {
     });
     void kg.tools.encoders().then((encoders) => st.set({ encoders })).catch(() => undefined);
     void refreshStyles();
-    return kg.onProgress((p) => {
+    const offClose = kg.app.onCloseRequest(() => {
+      void confirmDiscard().then((ok) => kg.app.closeAnswer(ok));
+    });
+    const offProgress = kg.onProgress((p) => {
       const task = p.task as 'import' | 'youtube' | 'analysis' | 'export' | 'addon';
       if (useStore.getState().tasks[task]) st.setTask(task, { stage: p.stage ?? '', fraction: p.fraction, detail: p.detail });
     });
+    const offUpdates = watchUpdates();
+    return () => {
+      offClose();
+      offProgress();
+      offUpdates();
+    };
   }, []);
 }
 
@@ -137,23 +151,64 @@ function StatusBar() {
   );
 }
 
+/** The app is a fixed window, not a document: no page scrolling, no text selection, no dragging images out. */
+function useAppShell(): void {
+  useEffect(() => {
+    const root = document.documentElement;
+    // focusing a control near an edge must never scroll the whole window
+    const unscroll = (): void => {
+      if (root.scrollTop || root.scrollLeft) root.scrollTo(0, 0);
+      if (document.body.scrollTop || document.body.scrollLeft) document.body.scrollTo(0, 0);
+    };
+    const editable = (n: EventTarget | null): boolean => n instanceof HTMLElement && !!n.closest('input:not([type=range]):not([type=checkbox]), textarea, [contenteditable="true"]');
+    const noCopy = (e: ClipboardEvent): void => {
+      if (!editable(document.activeElement)) e.preventDefault();
+    };
+    const noDrag = (e: DragEvent): void => {
+      if (e.target instanceof HTMLImageElement || e.target instanceof HTMLAnchorElement || !editable(e.target)) e.preventDefault();
+    };
+    const refit = (): void => useLayout.getState().refit();
+    window.addEventListener('scroll', unscroll, true);
+    document.addEventListener('copy', noCopy);
+    document.addEventListener('cut', noCopy);
+    document.addEventListener('dragstart', noDrag);
+    window.addEventListener('resize', refit);
+    return () => {
+      window.removeEventListener('scroll', unscroll, true);
+      document.removeEventListener('copy', noCopy);
+      document.removeEventListener('cut', noCopy);
+      document.removeEventListener('dragstart', noDrag);
+      window.removeEventListener('resize', refit);
+    };
+  }, []);
+}
+
 export function App() {
   useBoot();
   usePlayerSync();
   useShortcuts();
+  useAppShell();
+  const sizes = useLayout();
   return (
-    <div className="app">
+    <div className="app" style={{ ['--left-w' as string]: sizes.left + 'px', ['--right-w' as string]: sizes.right + 'px', ['--tl-h' as string]: sizes.timeline + 'px' }}>
       <TopBar />
       <main className="workspace">
         <MediaPanel />
         <Preview />
         <Inspector />
+        <Splitter which="left" sign={1} label="Resize the media panel" />
+        <Splitter which="right" sign={-1} label="Resize the style panel" />
       </main>
-      <Timeline />
+      <div className="timeline-slot">
+        <Splitter which="timeline" sign={-1} label="Resize the timeline" />
+        <Timeline />
+      </div>
       <StatusBar />
       <ExportDialog />
       <SettingsDialog />
+      <PromptDialog />
       <Toasts />
+      <KeyTips />
     </div>
   );
 }

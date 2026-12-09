@@ -5,6 +5,7 @@ import { kg, errText } from './api';
 import { projectDuration, useStore, type TaskName } from './store';
 import { player } from './player';
 import { t } from './i18n';
+import { ask } from './prompt';
 
 const S = useStore.getState;
 
@@ -25,9 +26,21 @@ function withDuration(p: Project): Project {
   return { ...p, duration: projectDuration(p) };
 }
 
+/** Asks to save unsaved work first. Resolves true when it is fine to carry on. */
 export async function confirmDiscard(): Promise<boolean> {
   if (!S().dirty) return true;
-  return window.confirm(t('You have unsaved changes. Discard them?'));
+  const choice = await ask({
+    title: t('Save changes to “{name}”?', { name: S().project.name }),
+    message: t('Your changes will be lost if you do not save them.'),
+    buttons: [
+      { id: 'save', label: t('Save'), kind: 'primary' },
+      { id: 'discard', label: t('Do Not Save') },
+      { id: 'cancel', label: t('Cancel'), kind: 'ghost' }
+    ],
+    cancelId: 'cancel'
+  });
+  if (choice === 'save') return saveProject();
+  return choice === 'discard';
 }
 
 export async function newProject(): Promise<void> {
@@ -203,7 +216,17 @@ export async function updateSavedStyle(): Promise<void> {
   S().toast('done', t('Style “{name}” updated', { name: style.name }));
 }
 
-export async function deleteStyle(id: string): Promise<void> {
+export async function deleteStyle(id: string, name: string): Promise<void> {
+  const choice = await ask({
+    title: t('Delete the style “{name}”?', { name }),
+    message: t('Projects that use it keep their look. This cannot be undone.'),
+    buttons: [
+      { id: 'delete', label: t('Delete'), kind: 'danger' },
+      { id: 'cancel', label: t('Cancel'), kind: 'ghost' }
+    ],
+    cancelId: 'cancel'
+  });
+  if (choice !== 'delete') return;
   await kg.styles.remove(id);
   await refreshStyles();
 }

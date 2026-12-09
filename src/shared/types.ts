@@ -260,3 +260,13 @@ export interface ExportJob {
   duration: number;
   project: Project;
 }
+
+/** where the in-app updater is up to */
+export type UpdateState =
+  | { state: 'idle' }
+  | { state: 'checking' }
+  | { state: 'none'; version: string }
+  | { state: 'available'; version: string; notes?: string; canInstall: boolean; url: string }
+  | { state: 'downloading'; version: string; percent: number }
+  | { state: 'ready'; version: string }
+  | { state: 'error'; message: string };

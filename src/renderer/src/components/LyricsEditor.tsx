@@ -63,7 +63,7 @@ export function LyricsEditor() {
 
   return (
     <div className="lyrics-panel">
-      <div className="row-actions">
+      <div className="lyrics-tools">
         <button className="btn small w-88" onClick={() => void pickLyrics()}>
           <Icon name="text" size={14} /> {t('Import')}
         </button>
@@ -76,11 +76,10 @@ export function LyricsEditor() {
         >
           {t('Edit text')}
         </button>
-        <span className="spacer" />
-        <button className="btn ghost small w-56" disabled={!lines.length} onClick={() => void exportLyrics('lrc')}>
+        <button className="btn ghost small w-56" disabled={!lines.length} title={t('Save the lyrics as an LRC file')} onClick={() => void exportLyrics('lrc')}>
           LRC
         </button>
-        <button className="btn ghost small w-56" disabled={!lines.length} onClick={() => void exportLyrics('srt')}>
+        <button className="btn ghost small w-56" disabled={!lines.length} title={t('Save the lyrics as an SRT file')} onClick={() => void exportLyrics('srt')}>
           SRT
         </button>
       </div>

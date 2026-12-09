@@ -51,7 +51,7 @@ export function Slider(props: {
             }}
             aria-label={label}
           />
-          {unit && <span className="unit">{unit}</span>}
+          <span className="unit">{unit}</span>
         </span>
       </div>
       <input
@@ -113,7 +113,8 @@ export function titleCase(label: string): string {
       if (!core || /[A-Z]/.test(core.slice(1)) || UNIT.test(core.replace(/[^\p{L}\p{N}.]/gu, ''))) return w;
       const bare = core.replace(/[^\p{L}]/gu, '').toLowerCase();
       if (i !== 0 && i !== last && MINOR.has(bare) && !/^\(/.test(w)) return lead + core.toLowerCase();
-      return lead + core.charAt(0).toUpperCase() + core.slice(1);
+      // hyphenated words take a capital on every part: Add-On, Fly-In
+      return lead + core.split('-').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join('-');
     })
     .join('');
 }

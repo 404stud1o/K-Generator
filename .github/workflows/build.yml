@@ -22,7 +22,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: release/*.exe
+          # latest.yml and the blockmap let installed copies find and download updates
+          path: |
+            release/*.exe
+            release/*.exe.blockmap
+            release/latest.yml
 
   macos:
     runs-on: macos-15
