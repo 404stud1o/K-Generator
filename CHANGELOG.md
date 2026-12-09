@@ -7,6 +7,7 @@ Newest first. Each version's notes appear on its GitHub release page and, after 
 - Restart & Update now installs quietly and reopens the app, without the setup wizard.
 - What's New: the app shows what changed after it updates, and anytime from Settings.
 - Release pages list what is new in each version.
+- Text in Settings, Export and other pop-up windows can no longer be highlighted, like the rest of the app.
 
 ## 0.0.2 (9 December 2026)
 

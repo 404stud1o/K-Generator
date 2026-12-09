@@ -63,8 +63,15 @@ body,
   overflow: hidden;
 }
 
-/* an app window, not a page: nothing to highlight, copy or drag out except what you type */
-body {
+/* an app window, not a page: nothing to highlight, copy or drag out except what you type.
+   Pop-up windows sit in the browser's top layer, which Chromium makes selectable again,
+   so they (and the pop-out panels) need the rule too. */
+body,
+dialog,
+.dropdown,
+.color-pop,
+.menu,
+.toasts {
   -webkit-user-select: none;
   user-select: none;
 }
