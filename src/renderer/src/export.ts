@@ -16,6 +16,8 @@ function loadImage(path: string): Promise<LogoImage | null> {
     const img = new Image();
     img.onload = () => resolve({ width: img.naturalWidth || 512, height: img.naturalHeight || 512, source: img });
     img.onerror = () => resolve(null);
+    // CORS mode, so frames drawn with the logo can still be read back for ffmpeg
+    img.crossOrigin = 'anonymous';
     img.src = 'media://file/' + encodeURIComponent(path);
   });
 }

@@ -20,6 +20,7 @@ export function useLogoImage(path: string | null): LogoImage | null {
     const el = new Image();
     el.onload = () => setImg({ width: el.naturalWidth || 512, height: el.naturalHeight || 512, source: el });
     el.onerror = () => setImg(null);
+    el.crossOrigin = 'anonymous';
     el.src = mediaUrl(path);
   }, [path]);
   return img;
