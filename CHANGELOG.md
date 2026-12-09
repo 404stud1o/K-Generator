@@ -2,10 +2,11 @@
 
 Newest first. Each version's notes appear on its GitHub release page and, after an update, inside the app.
 
-## Unreleased
+## 0.0.4 (9 December 2026)
 
 - Logo entries: the logo can now come in as many times as you like. Add Entry 1, 2, 3 and so on, and type the time each one enters and exits, or take it from the playhead. All entries share the entry and exit styles in the new Style section under the logo image.
 - "Fly-In" is now called "Entry".
+- Only the Style Profile picker stays pinned at the top of the right panel; Save as…, Import and Share scroll with the settings.
 - Frame: the app detects each video's real shape, including black bars baked into the picture, and you can keep the original shape or use standard 16:9 or 4:3. Standard frames trim the bars and fit the picture; preview and export match.
 - Settings > Default Save Location: choose the folder that projects, exports and shared styles are saved to.
 - New installs start in karaoke blue on neutral grey.

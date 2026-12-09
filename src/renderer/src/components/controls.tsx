@@ -432,7 +432,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
   );
 }
 
-export function Group({ title, children, defaultOpen = true, aside }: { title: string; children: ReactNode; defaultOpen?: boolean; aside?: ReactNode }) {
+export function Group({ title, meta, children, defaultOpen = true, aside }: { title: string; meta?: string; children: ReactNode; defaultOpen?: boolean; aside?: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <section className={'group' + (open ? ' open' : '')}>
@@ -440,6 +440,7 @@ export function Group({ title, children, defaultOpen = true, aside }: { title: s
         <button className="group-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
           <Icon name="chevron" size={16} />
           {title}
+          {meta && <span className="group-meta">{meta}</span>}
         </button>
         {aside}
       </header>

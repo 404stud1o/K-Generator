@@ -32,6 +32,8 @@ export function Inspector() {
   const t = useT();
   const tab = useStore((s) => s.inspectorTab);
   const set = (v: typeof tab): void => useStore.getState().set({ inspectorTab: v });
+  // the name being typed for Save as…; the style picker stays pinned, its buttons scroll with the settings
+  const [naming, setNaming] = useState<string | null>(null);
   return (
     <aside className="inspector">
       <div className="tabs" role="tablist">
@@ -48,8 +50,9 @@ export function Inspector() {
           </button>
         ))}
       </div>
-      {tab !== 'lyrics' && <ProfileBar />}
+      {tab !== 'lyrics' && <ProfileBar naming={naming} setNaming={setNaming} />}
       <div className="inspector-scroll">
+        {tab !== 'lyrics' && <ProfileActions onSaveAs={setNaming} />}
         {tab === 'style' && <LyricsLook />}
         {tab === 'countdown' && <CountdownPanel />}
         {tab === 'logo' && <LogoPanel />}
@@ -59,13 +62,16 @@ export function Inspector() {
   );
 }
 
-function ProfileBar() {
-  const t = useT();
+function useProfiles() {
   const style = useStore((s) => s.project.style);
   const users = useStore((s) => s.userStyles);
-  const [naming, setNaming] = useState<string | null>(null);
-  const all: StyleProfile[] = [...BUILT_IN_STYLES, ...users];
-  const isUser = users.some((u) => u.id === style.id);
+  return { style, users, all: [...BUILT_IN_STYLES, ...users] as StyleProfile[], isUser: users.some((u) => u.id === style.id) };
+}
+
+/** The pinned style picker (or the name box while saving a new style). */
+function ProfileBar({ naming, setNaming }: { naming: string | null; setNaming: (v: string | null) => void }) {
+  const t = useT();
+  const { style, users, all } = useProfiles();
   const apply = (id: string): void => {
     const s = all.find((x) => x.id === id);
     if (!s) return;
@@ -79,43 +85,16 @@ function ProfileBar() {
   return (
     <div className="profile-bar">
       {naming === null ? (
-        <>
-          <Select
-            label={t('Style profile')}
-            value={all.some((s) => s.id === style.id) ? style.id : ''}
-            options={[
-              ...(all.some((s) => s.id === style.id) ? [] : [{ value: '', label: t('Custom (not saved)') }]),
-              ...BUILT_IN_STYLES.map((s) => ({ value: s.id, label: t(s.name) })),
-              ...users.map((s) => ({ value: s.id, label: s.name }))
-            ]}
-            onChange={apply}
-          />
-          <div className="profile-actions">
-            <button className="btn small w-88" onClick={() => setNaming(isUser ? style.name + ' 2' : t('My style'))}>
-              {t('Save as…')}
-            </button>
-            {isUser && (
-              <>
-                <button className="btn small w-72" onClick={() => void updateSavedStyle()}>
-                  {t('Update')}
-                </button>
-                <button
-                  className="btn ghost small icon-only"
-                  aria-label={t('Delete style')}
-                  onClick={() => void deleteStyle(style.id, style.name)}
-                >
-                  <Icon name="trash" size={14} />
-                </button>
-              </>
-            )}
-            <button className="btn small w-72" onClick={() => void importStyle()}>
-              {t('Import')}
-            </button>
-            <button className="btn small w-72" onClick={() => void exportStyle()}>
-              {t('Share')}
-            </button>
-          </div>
-        </>
+        <Select
+          label={t('Style profile')}
+          value={all.some((s) => s.id === style.id) ? style.id : ''}
+          options={[
+            ...(all.some((s) => s.id === style.id) ? [] : [{ value: '', label: t('Custom (not saved)') }]),
+            ...BUILT_IN_STYLES.map((s) => ({ value: s.id, label: t(s.name) })),
+            ...users.map((s) => ({ value: s.id, label: s.name }))
+          ]}
+          onChange={apply}
+        />
       ) : (
         <form
           className="naming"
@@ -133,6 +112,35 @@ function ProfileBar() {
           </button>
         </form>
       )}
+    </div>
+  );
+}
+
+/** Save as…, Update, Delete, Import and Share: at the top of the settings, scrolling with them. */
+function ProfileActions({ onSaveAs }: { onSaveAs: (name: string) => void }) {
+  const t = useT();
+  const { style, isUser } = useProfiles();
+  return (
+    <div className="profile-actions scrolling">
+      <button className="btn small w-88" onClick={() => onSaveAs(isUser ? style.name + ' 2' : t('My style'))}>
+        {t('Save as…')}
+      </button>
+      {isUser && (
+        <>
+          <button className="btn small w-72" onClick={() => void updateSavedStyle()}>
+            {t('Update')}
+          </button>
+          <button className="btn ghost small icon-only" aria-label={t('Delete style')} onClick={() => void deleteStyle(style.id, style.name)}>
+            <Icon name="trash" size={14} />
+          </button>
+        </>
+      )}
+      <button className="btn small w-72" onClick={() => void importStyle()}>
+        {t('Import')}
+      </button>
+      <button className="btn small w-72" onClick={() => void exportStyle()}>
+        {t('Share')}
+      </button>
     </div>
   );
 }
@@ -362,6 +370,12 @@ function LogoPanel() {
     const at = busy ? Math.max(0, ...ends.filter(Number.isFinite)) + 1 : now;
     up({ entries: [...entries, newEntry(at, at + entryLength(lg) + 5)] }, 'add');
   };
+  const songLength = useStore((s) => s.project.duration);
+  // how long the logo stays, from the typed In to the typed Out (or the end of the song)
+  const entrySpan = (e: LogoEntry): string | undefined => {
+    const end = e.out ?? (songLength > 0 ? songLength : null);
+    return end === null ? undefined : `${Math.max(0, end - e.in).toFixed(1)} s`;
+  };
   const removeEntry = (e: LogoEntry): void => up({ entries: entries.filter((x) => x.id !== e.id) }, 'remove');
   return (
     <>
@@ -407,6 +421,7 @@ function LogoPanel() {
         <Group
           key={e.id}
           title={t('Entry {n}', { n: i + 1 })}
+          meta={entrySpan(e)}
           aside={
             <span className="group-actions">
               {lg.imagePath && (
@@ -434,7 +449,11 @@ function LogoPanel() {
           <Icon name="plus" size={14} />
           {t('Add Entry')}
         </button>
-        <p className="hint clamp-2">{t('Type times as minutes:seconds. Clear Exits At to keep the logo on until the end.')}</p>
+        <p className="hint">
+          {t('Type times as minutes:seconds.')}
+          <br />
+          {t('Clear Exits At to keep the logo on until the end.')}
+        </p>
       </div>
       <Group title={t('Placement')}>
         <Select label={t('Corner')} value={lg.anchor} options={ANCHORS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ anchor: v }, 'anchor')} />
