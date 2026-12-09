@@ -1,6 +1,6 @@
 import type { AnalysisOptions, AudioTrack, ExportSettings, Project, StyleProfile } from '@shared/types';
 import { parseLyricsFile, toLrc, toSrt } from '@shared/lyrics';
-import { cloneStyle, newId } from '@shared/defaults';
+import { cloneStyle, newId, safeFileName, withCurrentName } from '@shared/defaults';
 import { kg, errText } from './api';
 import { projectDuration, useStore, type TaskName } from './store';
 import { player } from './player';
@@ -68,7 +68,7 @@ export async function saveProject(as = false): Promise<boolean> {
   const { project, projectPath } = S();
   let path = projectPath;
   if (as || !path) {
-    path = await kg.dialog.save(`${project.name}.kgen`, 'kgen', 'K-Generator Project');
+    path = await kg.dialog.save(`${safeFileName(project.name)}.kgen`, 'kgen', 'K-Generator Project');
     if (!path) return false;
   }
   const saved = await task('import', t('Saving'), () => kg.project.save(path!, project));
@@ -232,8 +232,8 @@ export async function deleteStyle(id: string, name: string): Promise<void> {
 }
 
 export async function exportStyle(): Promise<void> {
-  const style = S().project.style;
-  const path = await kg.dialog.save(`${style.name}.kgstyle`, 'kgstyle', 'K-Generator Style');
+  const style = withCurrentName(S().project.style);
+  const path = await kg.dialog.save(`${safeFileName(style.name)}.kgstyle`, 'kgstyle', 'K-Generator Style');
   if (path) await kg.file.writeText(path, JSON.stringify(style, null, 2));
 }
 

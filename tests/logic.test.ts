@@ -6,7 +6,7 @@ import { MixedFFT, hann, stft, istft, onsetEnvelope, estimateTempo, trackBeats }
 import { parseLyricsFile, tokenise, toLrc, lineText } from '../src/shared/lyrics';
 import { alignLyrics, needleman } from '../src/shared/align';
 import { planLines } from '../src/shared/render';
-import { BUILT_IN_STYLES, emptyProject } from '../src/shared/defaults';
+import { BUILT_IN_STYLES, emptyProject, safeFileName, withCurrentName } from '../src/shared/defaults';
 
 function naiveDft(re: number[], im: number[], inverse: boolean): [number[], number[]] {
   const n = re.length;
@@ -171,4 +171,11 @@ test('manual tempo builds a beat grid through the first beat', () => {
 test('new projects start with the Default style', () => {
   assert.equal(emptyProject('Test').style.name, 'Default');
   assert.equal(emptyProject('Test').style.lyrics.fontFamily, 'Noto Sans HK');
+});
+
+test('older built-in style names are brought up to date', () => {
+  const old = { ...BUILT_IN_STYLES.find((s) => s.id === 'builtin-fitto')!, name: 'FITTO classic' };
+  assert.equal(withCurrentName(old).name, 'FITTO Karaoke Style');
+  assert.equal(withCurrentName({ ...old, id: 'mine', name: 'My look' }).name, 'My look');
+  assert.equal(safeFileName('A/B: C?'), 'A B C');
 });

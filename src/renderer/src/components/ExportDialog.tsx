@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { safeFileName } from '@shared/defaults';
 import type { AudioCodecId, ContainerId, ExportSettings, VideoCodecId } from '@shared/types';
 import { AUDIO_CODECS, CONTAINERS, FPS_OPTIONS, HEIGHTS, VIDEO_CODECS, container, isAudioOnly } from '@shared/formats';
 import { DEFAULT_EXPORT } from '@shared/defaults';
@@ -43,7 +44,7 @@ export function ExportDialog() {
   useEffect(() => patch({}), [encoders]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const choosePath = async (): Promise<string | null> => {
-    const p = await kg.dialog.save(`${project.name}.${c.ext}`, c.ext, c.label);
+    const p = await kg.dialog.save(`${safeFileName(project.name)}.${c.ext}`, c.ext, c.label);
     if (p) setS((cur) => ({ ...cur, outputPath: p }));
     return p;
   };

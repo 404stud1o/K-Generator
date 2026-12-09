@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { AudioTrack, EncoderInfo, Line, Progress, Project, StyleProfile, ToolStatus, Word } from '@shared/types';
-import { emptyProject, cloneStyle } from '@shared/defaults';
+import { emptyProject, cloneStyle, withCurrentName } from '@shared/defaults';
 
 export type TaskName = 'import' | 'youtube' | 'analysis' | 'export' | 'addon';
 
@@ -90,7 +90,7 @@ export const useStore = create<State>((set, get) => ({
       future: undoable || merge ? [] : get().future
     });
   },
-  load: (p, path) => set({ project: p, projectPath: path, dirty: false, past: [], future: [], selectedLine: null, selectedWord: null }),
+  load: (p, path) => set({ project: { ...p, style: withCurrentName(p.style) }, projectPath: path, dirty: false, past: [], future: [], selectedLine: null, selectedWord: null }),
   newProject: () => set({ project: emptyProject('Untitled karaoke'), projectPath: null, dirty: false, past: [], future: [], selectedLine: null, selectedWord: null, lyricsTimed: 'none' }),
   undo: () => {
     const { past, project, future } = get();

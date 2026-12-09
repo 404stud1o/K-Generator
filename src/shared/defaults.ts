@@ -139,3 +139,15 @@ export function emptyProject(name: string): Project {
     duration: 0
   };
 }
+
+/** Built-in styles keep their current name even in projects saved under an older one
+ *  (FITTO classic is now FITTO Karaoke Style, Gold ballad is now Default). */
+export function withCurrentName(style: StyleProfile): StyleProfile {
+  const builtIn = BUILT_IN_STYLES.find((b) => b.id === style.id);
+  return builtIn && style.name !== builtIn.name ? { ...style, name: builtIn.name } : style;
+}
+
+/** A name that is safe to use as a file name on Windows and macOS. */
+export function safeFileName(name: string): string {
+  return name.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled';
+}
