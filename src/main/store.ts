@@ -17,9 +17,11 @@ export interface Settings {
   savedProjects?: Record<string, string>;
   /** the version whose What's New was last shown (or the first version used) */
   lastSeenVersion?: string;
+  /** where save dialogs open for projects, exports, lyrics and shared styles; unset: Documents */
+  saveFolder?: string;
 }
 
-const DEFAULT_SETTINGS: Settings = { locale: 'en-GB', recent: [], lastExport: {}, analysisLanguage: 'yue', themeColor: '#7AC3EC', appearance: 'dark', surface: 'tinted', exportDefaults: {}, checkUpdates: true };
+const DEFAULT_SETTINGS: Settings = { locale: 'en-GB', recent: [], lastExport: {}, analysisLanguage: 'yue', themeColor: '#2B47EE', appearance: 'dark', surface: 'neutral', exportDefaults: {}, checkUpdates: true };
 
 export function readSettings(): Settings {
   try {

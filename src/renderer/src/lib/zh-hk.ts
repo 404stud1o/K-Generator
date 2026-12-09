@@ -375,4 +375,20 @@ export const ZH_HK: Record<string, string> = {
   "What's New": '最新消息',
   'Version {v}': '版本 {v}',
   'All Releases on GitHub': '在 GitHub 查看所有版本',
+  // save location, theme
+  'App Theme Colour': '應用程式主題顏色',
+  'Default Save Location': '預設儲存位置',
+  'Projects, exports and shared styles are saved here unless you pick another folder.': '除非另選資料夾，項目、匯出檔案及分享的樣式都會儲存在這裡。',
+  'Change…': '更改…',
+  // frame shape
+  Frame: '畫面比例',
+  Original: '原始',
+  'Video is {ratio}': '影片為 {ratio}',
+  'Background is {ratio}': '背景為 {ratio}',
+  'Sets the shape of the plain background.': '設定純色背景的比例。',
+  'Checking the picture shape…': '正在檢查畫面比例…',
+  'Checking the picture shape': '正在檢查畫面比例',
+  'Picture is {inner} inside a {own} frame. 16:9 and 4:3 trim the black bars and fit the picture.': '畫面為 {inner}，位於 {own} 的框內。16:9 及 4:3 會裁去黑邊並把畫面放入框內。',
+  'No black bars found. 16:9 and 4:3 fit the whole picture into the frame.': '沒有找到黑邊。16:9 及 4:3 會把整個畫面放入框內。',
+  'Output: {w} × {h}, {ratio}': '輸出：{w} × {h}，{ratio}',
 };

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { activeTempo } from '@shared/tempo';
+import { frameAspect, pictureRect } from '@shared/frame';
 import { MeasureCache, planLines, renderOverlay, type LogoImage } from '@shared/render';
 import { fontString } from '@shared/render';
 import { lineText } from '@shared/lyrics';
@@ -60,7 +61,13 @@ export function Preview() {
   const logo = useLogoImage(project.style.logo.enabled ? project.style.logo.imagePath : null);
   const tempo = useMemo(() => activeTempo(project), [project.tempo, project.tempoMode, project.manualTempo, project.duration]); // eslint-disable-line react-hooks/exhaustive-deps
   const plan = useMemo(() => planLines(project.lyrics, project.style, tempo), [project.lyrics, project.style, tempo]);
-  const aspect = project.video ? project.video.width / project.video.height : project.background.width / project.background.height;
+  const aspect = frameAspect(project);
+  // Standard frames show only the detected picture (inside any black bars), fitted into the frame
+  const pic = pictureRect(project);
+  const viewBox =
+    project.video && pic && (pic.w !== project.video.width || pic.h !== project.video.height)
+      ? `inset(${(pic.y / project.video.height) * 100}% ${((project.video.width - pic.x - pic.w) / project.video.width) * 100}% ${((project.video.height - pic.y - pic.h) / project.video.height) * 100}% ${(pic.x / project.video.width) * 100}%)`
+      : undefined;
 
   useEffect(() => {
     const el = wrap.current;
@@ -116,6 +123,7 @@ export function Preview() {
               muted
               playsInline
               preload="auto"
+              style={viewBox ? ({ objectViewBox: viewBox } as React.CSSProperties) : undefined}
               onLoadedMetadata={() => video.current && (video.current.currentTime = player.now())}
               onError={() => void makePreviewCopy()}
             />

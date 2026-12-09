@@ -140,6 +140,11 @@ export interface VideoSource {
   fps: number;
   duration: number;
   hasAudio: boolean;
+  /** width / height as seen, with non-square pixels and rotation applied (absent in older projects) */
+  displayAspect?: number;
+  /** the picture inside any black bars, in the video's own pixels; null when there are none,
+   *  absent when not checked yet */
+  picture?: { x: number; y: number; w: number; h: number } | null;
 }
 
 export interface Tempo {
@@ -172,6 +177,8 @@ export interface Project {
   /** 'manual' uses manualTempo instead of the detected tempo (absent in older projects: detected) */
   tempoMode?: 'detected' | 'manual';
   manualTempo?: { bpm: number; firstBeat: number } | null;
+  /** output frame shape (absent in older projects: original) */
+  frame?: 'original' | '16:9' | '4:3';
   style: StyleProfile;
   duration: number;
 }

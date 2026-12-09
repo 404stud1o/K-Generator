@@ -75,6 +75,27 @@ export async function openProjectAt(path: string): Promise<void> {
   player.pause();
   player.seek(0);
   S().load(p, path);
+  void checkPictureShape();
+}
+
+/** Projects from before shape detection: find the video's shape and black bars in the background. */
+export async function checkPictureShape(): Promise<void> {
+  const video = S().project.video;
+  if (!video || video.picture !== undefined) return;
+  const r = await kg.media.detectPicture(video.path).catch(() => null);
+  if (!r) return;
+  const wasDirty = S().dirty;
+  S().commit(
+    (p) => (p.video && p.video.path === video.path ? { ...p, video: { ...p.video, picture: r.picture, displayAspect: r.displayAspect ?? p.video.displayAspect } } : p),
+    { undoable: false }
+  );
+  // a measurement, not an edit: it does not count as an unsaved change
+  if (!wasDirty) S().set({ dirty: false });
+}
+
+/** Output frame: the video's own shape, or standard 16:9 or 4:3. */
+export function setFrame(frame: 'original' | '16:9' | '4:3'): void {
+  S().commit((p) => ({ ...p, frame }), { key: 'frame' });
 }
 
 export async function openProject(): Promise<void> {

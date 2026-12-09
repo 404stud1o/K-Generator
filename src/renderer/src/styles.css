@@ -3,15 +3,16 @@
    countdown red, on blue-slate panels that keep the video the brightest thing on screen. */
 
 :root {
-  --stage: #141A28;
-  --well: #0E1320;
-  --panel: #1A2133;
-  --raised: #252E45;
-  --line: #303B57;
-  --ink: #EEF1F8;
-  --ink-2: #A3ADC6;
-  --ink-3: #6D7896;
-  --sung: #7AC3EC;
+  /* first-run look (neutral grey, dark); lib/theme.ts recomputes these from the settings */
+  --stage: #1F1F1F;
+  --well: #171717;
+  --panel: #262626;
+  --raised: #363636;
+  --line: #424242;
+  --ink: #F2F2F2;
+  --ink-2: #B5B5B5;
+  --ink-3: #828282;
+  --sung: #2B47EE;
   --sung-hi: #6F86FF;
   --cue: #E5383B;
   --ok: #34B37A;
@@ -2436,4 +2437,37 @@ input[type='range']:active::-webkit-slider-thumb {
   padding: 0 4px;
   border-radius: 4px;
   background: var(--well);
+}
+
+/* the default save folder: the path, shortened from the start so the folder name shows */
+.path-btn.save-folder {
+  flex: 1;
+  min-width: 0;
+  direction: rtl;
+  text-align: left;
+}
+
+/* output frame choice under the video */
+.frame-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.frame-choice-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.frame-choice-head .slider-label {
+  flex: none;
+  width: 96px;
+}
+
+.frame-choice-head .hint {
+  flex: 1;
+  text-align: right;
+  min-width: 0;
 }

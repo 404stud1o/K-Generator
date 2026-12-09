@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { frameAspect, ratioLabel } from '@shared/frame';
 import { safeFileName } from '@shared/defaults';
 import type { AudioCodecId, ContainerId, ExportSettings, VideoCodecId } from '@shared/types';
 import { AUDIO_CODECS, CONTAINERS, FPS_OPTIONS, HEIGHTS, VIDEO_CODECS, container, isAudioOnly } from '@shared/formats';
@@ -116,6 +117,9 @@ export function ExportDialog() {
                 options={[...new Set([...HEIGHTS, srcH])].sort((a, b) => a - b).map((h) => ({ value: h, label: `${h}p${h === 2160 ? ' (4K)' : h === 1440 ? ' (2K)' : ''}${h === srcH ? ` (${t('source')})` : ''}` }))}
                 onChange={(v) => patch({ height: v })}
               />
+              <p className="hint one-line">
+                {t('Output: {w} × {h}, {ratio}', { w: Math.round((s.height * frameAspect(project)) / 2) * 2, h: s.height, ratio: ratioLabel(frameAspect(project)) })}
+              </p>
               <Select
                 label={t('Frame rate')}
                 value={s.fps}

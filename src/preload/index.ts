@@ -35,6 +35,8 @@ export interface SettingsData {
   savedProjects?: Record<string, string>;
   /** the version whose What's New was last shown (or the first version used) */
   lastSeenVersion?: string;
+  /** where save dialogs open for projects, exports, lyrics and shared styles; unset: Documents */
+  saveFolder?: string;
 }
 
 const api = {
@@ -50,11 +52,13 @@ const api = {
     image: () => call<string[]>('dialog:image'),
     project: () => call<string[]>('dialog:project'),
     style: () => call<string[]>('dialog:style'),
-    save: (defaultName: string, ext: string, label: string) => call<string | null>('dialog:save', defaultName, ext, label)
+    save: (defaultName: string, ext: string, label: string) => call<string | null>('dialog:save', defaultName, ext, label),
+    folder: (current: string) => call<string | null>('dialog:folder', current)
   },
   media: {
     importVideo: (path: string, projectId: string) => call<{ video: VideoSource; track: AudioTrack | null }>('media:importVideo', path, projectId),
     previewCopy: (path: string, projectId: string) => call<string>('media:previewCopy', path, projectId),
+    detectPicture: (path: string) => call<{ displayAspect: number | null; picture: { x: number; y: number; w: number; h: number } | null }>('media:detectPicture', path),
     importAudio: (paths: string[], projectId: string) => call<AudioTrack[]>('media:importAudio', paths, projectId),
     youtube: (url: string) => call<string>('media:youtube', url)
   },
@@ -91,6 +95,7 @@ const api = {
   },
   app: {
     info: () => call<{ version: string; platform: string; arch: string }>('app:info'),
+    saveFolder: () => call<string>('app:saveFolder'),
     setDirty: (dirty: boolean) => ipcRenderer.send('app:dirty', dirty),
     /** called when the window is closing with unsaved work; answer with closeAnswer */
     onCloseRequest: (cb: () => void) => {

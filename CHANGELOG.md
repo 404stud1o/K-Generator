@@ -2,6 +2,13 @@
 
 Newest first. Each version's notes appear on its GitHub release page and, after an update, inside the app.
 
+## Unreleased
+
+- Frame: the app detects each video's real shape, including black bars baked into the picture, and you can keep the original shape or use standard 16:9 or 4:3. Standard frames trim the bars and fit the picture; preview and export match.
+- Settings > Default Save Location: choose the folder that projects, exports and shared styles are saved to.
+- New installs start in karaoke blue on neutral grey.
+- The theme colour section is now App Theme Colour, without the Reset button.
+
 ## 0.0.3 (9 December 2026)
 
 - Restart & Update now installs quietly and reopens the app, without the setup wizard.

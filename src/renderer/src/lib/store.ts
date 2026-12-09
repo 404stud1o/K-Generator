@@ -68,9 +68,9 @@ export const useStore = create<State>((set, get) => ({
   inspectorTab: 'style',
   exportOpen: false,
   locale: 'en-GB',
-  themeColor: '#7AC3EC',
+  themeColor: '#2B47EE',
   appearance: 'dark',
-  surface: 'tinted',
+  surface: 'neutral',
   settingsOpen: false,
 
   commit: (fn, opts) => {

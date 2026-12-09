@@ -1,8 +1,8 @@
 // The UI accent ("sung" colour) is user-selectable. Derived shades are computed
 // here as hex so the canvas timeline can use them too.
 
-// The default is the blue of the 404 Studio logo.
-export const DEFAULT_THEME = '#7AC3EC';
+// A fresh install starts in karaoke blue on neutral grey.
+export const DEFAULT_THEME = '#2B47EE';
 
 // In rainbow order (sky blue before the deeper karaoke blue). Orange, green and blue are taken from the 404 Studio logo.
 export const THEME_PRESETS: { hex: string; name: string }[] = [
@@ -67,7 +67,7 @@ const SURFACES: Record<'dark' | 'light', Record<string, [number, number]>> = {
 };
 
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
-let current = { hex: DEFAULT_THEME, appearance: 'dark' as Appearance, surface: 'tinted' as Surface };
+let current = { hex: DEFAULT_THEME, appearance: 'dark' as Appearance, surface: 'neutral' as Surface };
 
 export function resolvedMode(appearance: Appearance): 'dark' | 'light' {
   return appearance === 'system' ? (systemDark.matches ? 'dark' : 'light') : appearance;

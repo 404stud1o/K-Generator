@@ -1,4 +1,5 @@
 import { BrowserWindow, ipcMain } from 'electron';
+import { frameAspect, pictureRect } from '../shared/frame';
 import { join } from 'node:path';
 import type { AudioTrack, ExportJob, ExportSettings, Project } from '../shared/types';
 import { container, isAudioOnly } from '../shared/formats';
@@ -95,11 +96,20 @@ function audioGraph(tracks: AudioTrack[], firstInput: number, project: Project, 
   return { inputs, filter: parts.join(';') };
 }
 
+/** Output size: the chosen height, and the width that gives the chosen frame shape. */
 export function outputSize(p: Project, s: ExportSettings): { width: number; height: number } {
-  const srcW = p.video ? p.video.width : p.background.width;
-  const srcH = p.video ? p.video.height : p.background.height;
   const height = even(s.height);
-  return { width: even((height * srcW) / srcH), height };
+  return { width: even(height * frameAspect(p)), height };
+}
+
+/** The video filter's first steps: trim the black bars when a standard frame is chosen,
+ *  and make the pixels square, before the picture is fitted into the frame. */
+function pictureFilter(p: Project): string {
+  const v = p.video;
+  if (!v) return '';
+  const r = pictureRect(p);
+  const crop = r && (r.w !== v.width || r.h !== v.height) ? `crop=${r.w}:${r.h}:${r.x}:${r.y},` : '';
+  return `${crop}scale=trunc(iw*sar/2)*2:ih,setsar=1,`;
 }
 
 export function buildJob(project: Project, s: ExportSettings): ExportJob {
@@ -130,7 +140,7 @@ export function buildJob(project: Project, s: ExportSettings): ExportJob {
   const ovIndex = 1 + tracks.length + (tracks.length ? 0 : 1);
   const v = videoArgs(s);
   const vf = [
-    `[0:v]scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=${fps}[bg]`,
+    `[0:v]${pictureFilter(project)}scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=${fps}[bg]`,
     `[bg][${ovIndex}:v]overlay=0:0:format=auto:eof_action=pass,format=${v.pix}[vout]`
   ].join(';');
   const args = [

@@ -3,8 +3,9 @@ import type { AnalysisOptions } from '@shared/types';
 import { useStore } from '../lib/store';
 import { trackLabel, useT } from '../lib/i18n';
 import { fmtTime, kg } from '../lib/api';
-import { addAudioFiles, cancelTask, fetchYoutube, importLyricsFile, importVideoFile, pickAudio, pickLyrics, pickVideo, removeVideo, runAnalysis } from '../lib/actions';
-import { Icon, Select, Toggle, WipeBar } from './controls';
+import { addAudioFiles, setFrame, cancelTask, fetchYoutube, importLyricsFile, importVideoFile, pickAudio, pickLyrics, pickVideo, removeVideo, runAnalysis } from '../lib/actions';
+import { Icon, Segmented, Select, Toggle, WipeBar } from './controls';
+import { pictureAspect, ratioLabel, sourceAspect } from '@shared/frame';
 import { Mixer } from './Mixer';
 
 const VIDEO_RE = /\.(mp4|mkv|mov|webm|avi|m4v|mpe?g|ts|m2ts|mts|wmv|flv|3gp|ogv|vob|mxf)$/i;
@@ -99,6 +100,7 @@ function MediaTab() {
             <small className="clamp-2">{t('Any common format. You can also drop files here.')}</small>
           </button>
         )}
+        <FrameChoice />
         <form
           className="yt"
           onSubmit={(e) => {
@@ -254,5 +256,41 @@ function AnalysisBlock() {
         </button>
       )}
     </section>
+  );
+}
+
+/** Output frame: the source's own shape, 16:9 or 4:3, with what the detector found. */
+function FrameChoice() {
+  const t = useT();
+  const project = useStore((s) => s.project);
+  const frame = project.frame ?? 'original';
+  const own = ratioLabel(sourceAspect(project));
+  const inner = pictureAspect(project);
+  const checking = !!project.video && project.video.picture === undefined;
+  const note = !project.video
+    ? t('Sets the shape of the plain background.')
+    : checking
+      ? t('Checking the picture shape…')
+      : inner
+        ? t('Picture is {inner} inside a {own} frame. 16:9 and 4:3 trim the black bars and fit the picture.', { inner: ratioLabel(inner), own })
+        : t('No black bars found. 16:9 and 4:3 fit the whole picture into the frame.');
+  return (
+    <div className="frame-choice">
+      <div className="frame-choice-head">
+        <span className="slider-label">{t('Frame')}</span>
+        <span className="hint one-line">{project.video ? t('Video is {ratio}', { ratio: own }) : t('Background is {ratio}', { ratio: own })}</span>
+      </div>
+      <Segmented
+        label={t('Frame')}
+        value={frame}
+        options={[
+          { value: 'original', label: t('Original') },
+          { value: '16:9', label: '16:9' },
+          { value: '4:3', label: '4:3' }
+        ]}
+        onChange={setFrame}
+      />
+      <p className="hint clamp-2">{note}</p>
+    </div>
   );
 }

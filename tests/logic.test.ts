@@ -1,5 +1,6 @@
 import { compareVersions } from '../src/shared/version';
 import { parseChangelog } from '../src/shared/changelog';
+import { frameAspect, pictureAspect, pictureRect, ratioLabel } from '../src/shared/frame';
 import { readFileSync } from 'node:fs';
 import { activeTempo, beatGrid } from '../src/shared/tempo';
 import { test } from 'node:test';
@@ -188,4 +189,18 @@ test('the changelog has an entry for the current version', () => {
   const entry = log.find((e) => e.version === version);
   assert.ok(entry, `CHANGELOG.md needs a "## ${version} (date)" section`);
   assert.ok(entry!.items.length > 0);
+});
+
+test('frame shapes and the detected picture', () => {
+  const background = { color: '#000000', imagePath: null, width: 1920, height: 1080, fps: 25 };
+  const video = { path: 'a.mkv', proxyPath: null, width: 1920, height: 1080, fps: 25, duration: 10, hasAudio: true, picture: { x: 0, y: 132, w: 1920, h: 816 } };
+  assert.equal(ratioLabel(frameAspect({ video, background, frame: 'original' })), '16:9');
+  assert.equal(frameAspect({ video, background, frame: '4:3' }), 4 / 3);
+  assert.equal(ratioLabel(pictureAspect({ video, background })!), '2.35:1');
+  assert.deepEqual(pictureRect({ video, background, frame: 'original' }), { x: 0, y: 0, w: 1920, h: 1080 });
+  assert.deepEqual(pictureRect({ video, background, frame: '16:9' }), video.picture);
+  // anamorphic DVD: 720x480 shown as 16:9
+  assert.equal(ratioLabel(frameAspect({ video: { ...video, width: 720, height: 480, displayAspect: 16 / 9, picture: null }, background })), '16:9');
+  assert.equal(ratioLabel(1.5), '3:2');
+  assert.equal(ratioLabel(2.1), '2.10:1');
 });

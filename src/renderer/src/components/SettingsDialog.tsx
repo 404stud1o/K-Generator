@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../lib/store';
 import { useT } from '../lib/i18n';
 import { kg, errText } from '../lib/api';
-import { DEFAULT_THEME, THEME_PRESETS, applyTheme, type Appearance, type Surface } from '../lib/theme';
+import { THEME_PRESETS, applyTheme, type Appearance, type Surface } from '../lib/theme';
 import { ColorField, Icon, Segmented, Select, Slider, Toggle } from './controls';
 import { checkNow, restartToUpdate, startDownload, useUpdate } from '../lib/updates';
 import { ask } from '../lib/prompt';
@@ -122,9 +122,9 @@ export function SettingsDialog() {
         </section>
 
         <section className="settings-section">
-          <h3>{t('Theme Colour')}</h3>
+          <h3>{t('App Theme Colour')}</h3>
           <p className="hint one-line">{t('Used for buttons, sliders and highlights. Lyric colours are set per style.')}</p>
-          <div className="swatches" role="radiogroup" aria-label={t('Theme Colour')}>
+          <div className="swatches" role="radiogroup" aria-label={t('App Theme Colour')}>
             {THEME_PRESETS.map((p) => (
               <button
                 key={p.hex}
@@ -140,9 +140,6 @@ export function SettingsDialog() {
           </div>
           <div className="settings-row">
             <ColorField label={t('Custom colour')} value={theme} onChange={setThemeColor} />
-            <button className="btn small w-120" onClick={() => setThemeColor(DEFAULT_THEME)} disabled={theme.toUpperCase() === DEFAULT_THEME}>
-              {t('Reset')}
-            </button>
           </div>
         </section>
 
@@ -195,6 +192,8 @@ export function SettingsDialog() {
             </span>
           </div>
         </section>
+
+        <SaveLocationSection />
 
         <StorageSection />
 
@@ -430,6 +429,36 @@ function StorageSection() {
       <div className="settings-row">
         <button className="btn small w-180" disabled={busy || !info || info.reclaimable === 0} onClick={() => void clear()}>
           {t('Clear Unused Files')}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** Where save dialogs open: projects, exports, lyrics files and shared styles. */
+function SaveLocationSection() {
+  const t = useT();
+  const open = useStore((s) => s.settingsOpen);
+  const [folder, setFolder] = useState('');
+  useEffect(() => {
+    if (open) void kg.app.saveFolder().then(setFolder);
+  }, [open]);
+  const choose = async (): Promise<void> => {
+    const picked = await kg.dialog.folder(folder);
+    if (!picked) return;
+    await kg.settings.set({ saveFolder: picked });
+    setFolder(await kg.app.saveFolder());
+  };
+  return (
+    <section className="settings-section">
+      <h3>{t('Default Save Location')}</h3>
+      <p className="hint one-line">{t('Projects, exports and shared styles are saved here unless you pick another folder.')}</p>
+      <div className="settings-row">
+        <button className="path-btn save-folder" title={folder} onClick={() => void choose()}>
+          {folder}
+        </button>
+        <button className="btn small w-120" onClick={() => void choose()}>
+          {t('Change…')}
         </button>
       </div>
     </section>

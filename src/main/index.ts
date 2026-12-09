@@ -6,7 +6,7 @@ import { pipeline } from 'node:stream/promises';
 import type { AnalysisOptions, ExportSettings, Project, StyleProfile, ToolStatus } from '../shared/types';
 import { SEPARATION_MODEL_FILE, separationModel, tool, userAddonDir, whisperModel } from './paths';
 import { handleMedia, registerSchemes } from './protocol';
-import { detectEncoders, importAudio, importVideo, makePreviewCopy, probe } from './media';
+import { detectEncoders, detectPicture, importAudio, importVideo, makePreviewCopy, probe } from './media';
 import { fetchVideo, updateYtDlp } from './ytdlp';
 import { analyse } from './analysis';
 import { cancelExport, runExport } from './exporter';
@@ -38,7 +38,8 @@ function createWindow(): void {
     height: 920,
     minWidth: 1100,
     minHeight: 700,
-    backgroundColor: '#141A28',
+    // neutral dark grey, the first-run look, so the window does not flash another colour
+    backgroundColor: '#1F1F1F',
     title: 'The K·Generator',
     icon,
     show: false,
@@ -124,6 +125,12 @@ async function pick(filters: Electron.FileFilter[], multi = false): Promise<stri
   return r.canceled ? [] : r.filePaths;
 }
 
+/** The folder save dialogs start in: the user's choice, or Documents (also when the choice no longer exists). */
+function saveFolder(): string {
+  const chosen = readSettings().saveFolder;
+  return chosen && existsSync(chosen) ? chosen : app.getPath('documents');
+}
+
 function wrap<A extends unknown[], R>(fn: (...a: A) => Promise<R> | R) {
   return async (_e: Electron.IpcMainInvokeEvent, ...a: A): Promise<{ ok: true; value: R } | { ok: false; error: string }> => {
     try {
@@ -143,18 +150,33 @@ function registerIpc(): void {
   ipcMain.handle('dialog:audio', wrap(() => pick([{ name: 'Audio', extensions: [...AUDIO_EXT, ...VIDEO_EXT] }, { name: 'All files', extensions: ['*'] }], true)));
   ipcMain.handle('dialog:lyrics', wrap(() => pick([{ name: 'Lyrics', extensions: LYRIC_EXT }])));
   ipcMain.handle('dialog:image', wrap(() => pick([{ name: 'Image', extensions: IMAGE_EXT }])));
+  ipcMain.handle(
+    'dialog:folder',
+    wrap(async (current: string) => {
+      const r = await dialog.showOpenDialog(win!, { defaultPath: current, properties: ['openDirectory', 'createDirectory', 'promptToCreate'] });
+      return r.canceled ? null : (r.filePaths[0] ?? null);
+    })
+  );
+  ipcMain.handle('app:saveFolder', wrap(() => saveFolder()));
   ipcMain.handle('dialog:project', wrap(() => pick([{ name: 'K-Generator Project', extensions: ['kgen'] }])));
   ipcMain.handle('dialog:style', wrap(() => pick([{ name: 'K-Generator Style', extensions: ['kgstyle', 'json'] }])));
   ipcMain.handle(
     'dialog:save',
     wrap(async (defaultName: string, ext: string, label: string) => {
-      const r = await dialog.showSaveDialog(win!, { defaultPath: defaultName, filters: [{ name: label, extensions: [ext] }] });
+      const r = await dialog.showSaveDialog(win!, { defaultPath: join(saveFolder(), defaultName), filters: [{ name: label, extensions: [ext] }] });
       return r.canceled ? null : r.filePath;
     })
   );
 
   ipcMain.handle('media:probe', wrap((path: string) => probe(path)));
   ipcMain.handle('media:importVideo', wrap((path: string, projectId: string) => importVideo(path, projectId, progressFor('import'))));
+  ipcMain.handle(
+    'media:detectPicture',
+    wrap(async (path: string) => {
+      const info = await probe(path);
+      return { displayAspect: info.video?.displayAspect ?? null, picture: await detectPicture(path, info) };
+    })
+  );
   ipcMain.handle('media:previewCopy', wrap((path: string, projectId: string) => makePreviewCopy(path, projectId, progressFor('import'))));
   ipcMain.handle(
     'media:importAudio',

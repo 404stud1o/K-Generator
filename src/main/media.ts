@@ -7,15 +7,26 @@ import { ffTime, run, runOk } from './proc';
 
 export interface ProbeResult {
   duration: number;
-  video: { width: number; height: number; fps: number; codec: string; pixFmt: string } | null;
+  video: { width: number; height: number; fps: number; codec: string; pixFmt: string; displayAspect: number } | null;
   audioStreams: number;
+}
+
+/** width / height as the video is meant to be seen: non-square pixels and a 90° rotation applied */
+function displayAspect(v: { width?: number; height?: number; sample_aspect_ratio?: string; tags?: { rotate?: string }; side_data_list?: { rotation?: number }[] }): number {
+  const w = v.width ?? 1920;
+  const h = v.height ?? 1080;
+  const [sn, sd] = (v.sample_aspect_ratio ?? '1:1').split(':').map(Number);
+  const sar = sn && sd ? sn / sd : 1;
+  const rotation = Number(v.tags?.rotate ?? v.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? 0);
+  const aspect = (w * sar) / h;
+  return Math.abs(rotation) % 180 === 90 ? 1 / aspect : aspect;
 }
 
 export async function probe(path: string): Promise<ProbeResult> {
   const r = await runOk(tool('ffprobe'), ['-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', path]);
   const j = JSON.parse(r.stdout) as {
     format?: { duration?: string };
-    streams?: { codec_type: string; codec_name: string; pix_fmt?: string; width?: number; height?: number; avg_frame_rate?: string; r_frame_rate?: string; duration?: string; disposition?: { attached_pic?: number } }[];
+    streams?: { codec_type: string; codec_name: string; pix_fmt?: string; sample_aspect_ratio?: string; tags?: { rotate?: string }; side_data_list?: { rotation?: number }[]; width?: number; height?: number; avg_frame_rate?: string; r_frame_rate?: string; duration?: string; disposition?: { attached_pic?: number } }[];
   };
   const streams = j.streams ?? [];
   const v = streams.find((s) => s.codec_type === 'video' && !s.disposition?.attached_pic);
@@ -28,7 +39,7 @@ export async function probe(path: string): Promise<ProbeResult> {
   if (!Number.isFinite(fps) || fps <= 0 || fps > 240) fps = 30;
   return {
     duration: Number(j.format?.duration ?? v?.duration ?? 0),
-    video: v ? { width: v.width ?? 1920, height: v.height ?? 1080, fps: Math.round(fps * 1000) / 1000, codec: v.codec_name, pixFmt: v.pix_fmt ?? '' } : null,
+    video: v ? { width: v.width ?? 1920, height: v.height ?? 1080, fps: Math.round(fps * 1000) / 1000, codec: v.codec_name, pixFmt: v.pix_fmt ?? '', displayAspect: displayAspect(v) } : null,
     audioStreams: streams.filter((s) => s.codec_type === 'audio').length
   };
 }
@@ -116,9 +127,11 @@ export async function importVideo(path: string, projectId: string, onProgress?: 
       gainDb: 0, muted: false, solo: false, offset: 0
     };
   }
+  onProgress?.(1, 'Checking the picture shape');
+  const picture = await detectPicture(path, info).catch(() => null);
   onProgress?.(1);
   return {
-    video: { path, proxyPath, width: info.video.width, height: info.video.height, fps: info.video.fps, duration: info.duration, hasAudio: info.audioStreams > 0 },
+    video: { path, proxyPath, width: info.video.width, height: info.video.height, fps: info.video.fps, duration: info.duration, hasAudio: info.audioStreams > 0, displayAspect: info.video.displayAspect, picture },
     track
   };
 }
@@ -196,4 +209,44 @@ export async function detectEncoders(): Promise<EncoderInfo[]> {
   }
   encoderCache = results;
   return results;
+}
+
+/**
+ * Finds the picture inside any black bars baked into the video (letterbox or pillarbox).
+ * Samples five moments so a dark scene does not shrink the result, and keeps the union of
+ * what each one found. Returns null when there are no bars worth trimming.
+ */
+export async function detectPicture(path: string, info?: ProbeResult): Promise<{ x: number; y: number; w: number; h: number } | null> {
+  const p = info ?? (await probe(path));
+  if (!p.video) return null;
+  const { width: W, height: H } = p.video;
+  // a video stored turned on its side: its bars would be measured in the turned picture
+  if (p.video.displayAspect < 1 !== W / H < 1) return null;
+  const dur = p.duration || 60;
+  let x0 = W;
+  let y0 = H;
+  let x1 = 0;
+  let y1 = 0;
+  let found = 0;
+  for (const f of [0.15, 0.3, 0.5, 0.7, 0.85]) {
+    const r = await run(tool('ffmpeg'), [
+      '-hide_banner', '-ss', (dur * f).toFixed(2), '-i', path, '-map', '0:v:0', '-t', '2',
+      '-vf', 'cropdetect=limit=24:round=2:reset=0', '-an', '-f', 'null', '-'
+    ]);
+    const all = [...r.stderr.matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)];
+    const m = all[all.length - 1];
+    if (!m) continue;
+    const [w, h, x, y] = m.slice(1, 5).map(Number) as [number, number, number, number];
+    if (w < W * 0.2 || h < H * 0.2) continue; // a black frame, not bars
+    x0 = Math.min(x0, x);
+    y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x + w);
+    y1 = Math.max(y1, y + h);
+    found++;
+  }
+  if (!found) return null;
+  const rect = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  // under 2% of the frame each way is not a bar
+  if (rect.w >= W * 0.98 && rect.h >= H * 0.98) return null;
+  return rect;
 }
