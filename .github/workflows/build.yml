@@ -2,7 +2,10 @@ name: Build installers
 
 on:
   push:
+    # every push to main is built as a check; tags also publish a draft release
+    branches: [main]
     tags: ['v*']
+    paths-ignore: ['**.md', 'LICENSE']
   workflow_dispatch:
 
 jobs:
