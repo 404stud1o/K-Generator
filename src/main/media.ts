@@ -92,7 +92,7 @@ export async function importVideo(path: string, projectId: string, onProgress?: 
     const previewPath = join(dir, stem + '-audio.flac');
     await decodeAudio(path, previewPath, info.duration, (f) => onProgress?.((done + f) / total, 'Reading the audio'));
     track = {
-      id: newId('t'), name: 'Video audio', kind: 'video', path, previewPath, duration: info.duration,
+      id: newId('t'), name: 'Video Audio', kind: 'video', path, previewPath, duration: info.duration,
       gainDb: 0, muted: false, solo: false, offset: 0
     };
   }

@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import type { AudioTrack } from '@shared/types';
 import { updateTrack, useStore } from '../lib/store';
-import { useT } from '../lib/i18n';
+import { trackLabel, useT } from '../lib/i18n';
 import { player } from '../lib/player';
 import { removeTrack } from '../lib/actions';
 import { Icon, useRaf } from './controls';
@@ -51,7 +51,7 @@ function Strip({ track }: { track: AudioTrack }) {
     <div className={'strip' + (track.muted ? ' muted' : '')}>
       <div className="strip-head">
         <span className="strip-name" title={track.path}>
-          {track.kind === 'video' ? t('Video audio') : t(track.name)}
+          {trackLabel(track, t)}
         </span>
         <button className={'chip' + (track.muted ? ' on mute' : '')} onClick={() => updateTrack(track.id, { muted: !track.muted })} aria-pressed={track.muted} title={t('Mute')}>
           M

@@ -167,8 +167,8 @@ export async function runAnalysis(sourceTrackId: string, options: AnalysisOption
   S().commit((p) => {
     const extra: AudioTrack[] = [];
     const base = { gainDb: 0, solo: false, offset: 0, duration: p.duration };
-    if (r.instrumentalPath) extra.push({ ...base, id: newId('t'), name: t('Instrumental (isolated)'), kind: 'instrumental', path: r.instrumentalPath, previewPath: r.instrumentalPath, muted: true });
-    if (r.vocalsPath) extra.push({ ...base, id: newId('t'), name: t('Vocals (isolated)'), kind: 'vocals', path: r.vocalsPath, previewPath: r.vocalsPath, muted: true });
+    if (r.instrumentalPath) extra.push({ ...base, id: newId('t'), name: 'Instrumental (Isolated)', kind: 'instrumental', path: r.instrumentalPath, previewPath: r.instrumentalPath, muted: true });
+    if (r.vocalsPath) extra.push({ ...base, id: newId('t'), name: 'Vocals (Isolated)', kind: 'vocals', path: r.vocalsPath, previewPath: r.vocalsPath, muted: true });
     const kept = p.tracks.filter((tr) => !(extra.length && (tr.kind === 'vocals' || tr.kind === 'instrumental')));
     return { ...p, lyrics: r.lyrics, tempo: r.tempo ?? p.tempo, tracks: [...kept, ...extra] };
   });

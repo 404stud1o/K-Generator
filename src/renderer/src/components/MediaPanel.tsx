@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AnalysisOptions } from '@shared/types';
 import { useStore } from '../lib/store';
-import { useT } from '../lib/i18n';
+import { trackLabel, useT } from '../lib/i18n';
 import { fmtTime, kg } from '../lib/api';
 import { addAudioFiles, cancelTask, fetchYoutube, importLyricsFile, importVideoFile, pickAudio, pickLyrics, pickVideo, removeVideo, runAnalysis } from '../lib/actions';
 import { Icon, Select, Toggle, WipeBar } from './controls';
@@ -129,7 +129,7 @@ function MediaTab() {
             <li key={tr.id}>
               <Icon name="wave" />
               <span className="asset-name" title={tr.path}>
-                {tr.kind === 'video' ? t('Video audio') : t(tr.name)}
+                {trackLabel(tr, t)}
               </span>
               <span className="asset-meta">{fmtTime(tr.duration, false)}</span>
             </li>
@@ -207,7 +207,7 @@ function AnalysisBlock() {
       <Select
         label={t('Listen to')}
         value={src?.id ?? ''}
-        options={usable.length ? usable.map((tr) => ({ value: tr.id, label: tr.kind === 'video' ? t('Video audio') : tr.name })) : [{ value: '', label: t('No audio yet') }]}
+        options={usable.length ? usable.map((tr) => ({ value: tr.id, label: trackLabel(tr, t) })) : [{ value: '', label: t('No audio yet') }]}
         onChange={setSource}
       />
       <Select

@@ -19,3 +19,12 @@ export function useT(): (text: string, vars?: Record<string, string | number>) =
 export function t(text: string, vars?: Record<string, string | number>): string {
   return translate(useStore.getState().locale, text, vars);
 }
+
+/** The name shown for an audio track: tracks the app made get a translated title-case name;
+ *  tracks imported from a file keep the file's own name. */
+export function trackLabel(track: { kind: string; name: string }, tr: (key: string) => string = t): string {
+  if (track.kind === 'video') return tr('Video Audio');
+  if (track.kind === 'instrumental') return tr('Instrumental (Isolated)');
+  if (track.kind === 'vocals') return tr('Vocals (Isolated)');
+  return track.name;
+}
