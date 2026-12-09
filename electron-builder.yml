@@ -1,0 +1,53 @@
+appId: studio.404.kgenerator
+productName: The K·Generator
+executableName: K-Generator
+copyright: © 2026 404 Studio
+directories:
+  output: release
+  buildResources: assets/build
+files:
+  - out/**
+  - package.json
+  - "!**/*.map"
+asarUnpack:
+  - node_modules/onnxruntime-node/**
+extraResources:
+  - from: resources/bin/${platform}-${arch}
+    to: bin/${platform}-${arch}
+  - from: resources/models
+    to: models
+  - from: assets/brand/app-icon.png
+    to: app-icon.png
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: assets/brand/app-icon.png
+  files:
+    - "!node_modules/onnxruntime-node/bin/napi-v6/linux/**"
+    - "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**"
+    - "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**"
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  include: assets/build/installer.nsh
+  artifactName: K-Generator-${version}-Windows-Setup.${ext}
+  shortcutName: The K·Generator
+  uninstallDisplayName: The K·Generator
+  deleteAppDataOnUninstall: false
+
+mac:
+  target:
+    - target: dmg
+  icon: assets/brand/app-icon.png
+  category: public.app-category.video
+  identity: null
+  hardenedRuntime: false
+  artifactName: K-Generator-${version}-macOS-${arch}.${ext}
+  files:
+    - "!node_modules/onnxruntime-node/bin/napi-v6/linux/**"
+    - "!node_modules/onnxruntime-node/bin/napi-v6/win32/**"
+dmg:
+  title: The K·Generator ${version}

@@ -1,0 +1,48 @@
+{
+  "name": "k-generator",
+  "productName": "The K·Generator",
+  "version": "0.0.1",
+  "description": "The K·Generator by 404 Studio: make karaoke videos on your own computer.",
+  "author": "404 Studio <73312050+404stud1o@users.noreply.github.com>",
+  "license": "MIT",
+  "homepage": "https://github.com/404stud1o/K-Generator",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "tsx --test tests/*.test.ts",
+    "fetch-binaries": "node scripts/fetch-binaries.mjs",
+    "dist:win": "npm run build && electron-builder --win --x64",
+    "dist:mac": "npm run build && electron-builder --mac"
+  },
+  "dependencies": {
+    "fft.js": "^4.0.4",
+    "onnxruntime-node": "^1.31.1",
+    "opencc-js": "^1.4.2"
+  },
+  "devDependencies": {
+    "@fontsource/noto-sans-hk": "^5.3.2",
+    "@fontsource/noto-serif-hk": "^5.3.2",
+    "@fontsource/outfit": "^5.3.1",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "zustand": "^5.1.0"
+  },
+  "allowScripts": {
+    "electron@45.6.1": true,
+    "esbuild@0.28.2": true,
+    "onnxruntime-node@1.31.1": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

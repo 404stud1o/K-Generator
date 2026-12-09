@@ -1,0 +1,364 @@
+import { useEffect, useState } from 'react';
+import type { Anchor, Easing, LogoExit, LogoTransition, Side, StyleProfile, TextLook } from '@shared/types';
+import { BUILT_IN_STYLES, cloneStyle } from '@shared/defaults';
+import { updateStyle, useStore } from '../lib/store';
+import { useT } from '../lib/i18n';
+import { kg } from '../lib/api';
+import { player } from '../lib/player';
+import { deleteStyle, exportStyle, importStyle, saveStyleAs, updateSavedStyle } from '../lib/actions';
+import { ColorField, Group, Icon, Segmented, Select, Slider, Toggle } from './controls';
+import { LyricsEditor } from './LyricsEditor';
+
+const BUNDLED_FONTS = ['Noto Serif HK', 'Noto Sans HK', 'Outfit'];
+
+function useFontFamilies(): string[] {
+  const [fams, setFams] = useState<string[]>(BUNDLED_FONTS);
+  useEffect(() => {
+    if (!window.queryLocalFonts) return;
+    window
+      .queryLocalFonts()
+      .then((list) => {
+        const set = new Set(list.map((f) => f.family));
+        setFams([...BUNDLED_FONTS, ...[...set].filter((f) => !BUNDLED_FONTS.includes(f)).sort((a, b) => a.localeCompare(b))]);
+      })
+      .catch(() => undefined);
+  }, []);
+  return fams;
+}
+
+export function Inspector() {
+  const t = useT();
+  const tab = useStore((s) => s.inspectorTab);
+  const set = (v: typeof tab): void => useStore.getState().set({ inspectorTab: v });
+  return (
+    <aside className="inspector">
+      <div className="tabs" role="tablist">
+        {(
+          [
+            ['style', 'Styles'],
+            ['countdown', 'Countdown'],
+            ['logo', 'Logo'],
+            ['lyrics', 'Lyrics']
+          ] as const
+        ).map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => set(id)}>
+            {t(label)}
+          </button>
+        ))}
+      </div>
+      {tab !== 'lyrics' && <ProfileBar />}
+      <div className="inspector-scroll">
+        {tab === 'style' && <LyricsLook />}
+        {tab === 'countdown' && <CountdownPanel />}
+        {tab === 'logo' && <LogoPanel />}
+        {tab === 'lyrics' && <LyricsEditor />}
+      </div>
+    </aside>
+  );
+}
+
+function ProfileBar() {
+  const t = useT();
+  const style = useStore((s) => s.project.style);
+  const users = useStore((s) => s.userStyles);
+  const [naming, setNaming] = useState<string | null>(null);
+  const all: StyleProfile[] = [...BUILT_IN_STYLES, ...users];
+  const isUser = users.some((u) => u.id === style.id);
+  const apply = (id: string): void => {
+    const s = all.find((x) => x.id === id);
+    if (!s) return;
+    // keep the project's logo image when switching looks
+    const logoPath = useStore.getState().project.style.logo.imagePath;
+    const next = cloneStyle(s);
+    if (!next.logo.imagePath && logoPath) next.logo = { ...next.logo, imagePath: logoPath, enabled: true };
+    useStore.getState().commit((p) => ({ ...p, style: next }));
+  };
+  return (
+    <div className="profile-bar">
+      {naming === null ? (
+        <>
+          <Select
+            label={t('Style profile')}
+            value={all.some((s) => s.id === style.id) ? style.id : ''}
+            options={[
+              ...(all.some((s) => s.id === style.id) ? [] : [{ value: '', label: t('Custom (not saved)') }]),
+              ...BUILT_IN_STYLES.map((s) => ({ value: s.id, label: t(s.name) })),
+              ...users.map((s) => ({ value: s.id, label: s.name }))
+            ]}
+            onChange={apply}
+          />
+          <div className="profile-actions">
+            <button className="btn small w-88" onClick={() => setNaming(isUser ? style.name + ' 2' : t('My style'))}>
+              {t('Save as…')}
+            </button>
+            {isUser && (
+              <>
+                <button className="btn small w-72" onClick={() => void updateSavedStyle()}>
+                  {t('Update')}
+                </button>
+                <button
+                  className="btn ghost small icon-only"
+                  aria-label={t('Delete style')}
+                  onClick={() => {
+                    if (window.confirm(t('Delete the style “{name}”?', { name: style.name }))) void deleteStyle(style.id);
+                  }}
+                >
+                  <Icon name="trash" size={14} />
+                </button>
+              </>
+            )}
+            <button className="btn ghost small w-72" onClick={() => void importStyle()}>
+              {t('Import')}
+            </button>
+            <button className="btn ghost small w-72" onClick={() => void exportStyle()}>
+              {t('Share')}
+            </button>
+          </div>
+        </>
+      ) : (
+        <form
+          className="naming"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (naming.trim()) void saveStyleAs(naming.trim()).then(() => setNaming(null));
+          }}
+        >
+          <input autoFocus value={naming} onChange={(e) => setNaming(e.target.value)} aria-label={t('Style name')} />
+          <button className="btn small primary w-64" type="submit">
+            {t('Save')}
+          </button>
+          <button className="btn small ghost w-64" type="button" onClick={() => setNaming(null)}>
+            {t('Cancel')}
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function LookFields({ look, onChange, prefix, showOutline = true }: { look: TextLook; onChange: (l: TextLook) => void; prefix: string; showOutline?: boolean }) {
+  const t = useT();
+  return (
+    <div className="look">
+      <ColorField label={t('Fill')} value={look.fill} onChange={(v) => onChange({ ...look, fill: v })} />
+      {showOutline && <ColorField label={t('Outline')} value={look.outline} onChange={(v) => onChange({ ...look, outline: v })} />}
+      {showOutline && <Slider label={t('Outline width')} value={look.outlineWidth} min={0} max={14} step={0.5} digits={1} unit="px" onChange={(v) => onChange({ ...look, outlineWidth: v })} hint={prefix} />}
+    </div>
+  );
+}
+
+function LyricsLook() {
+  const t = useT();
+  const L = useStore((s) => s.project.style.lyrics);
+  const fams = useFontFamilies();
+  const up = (patch: Partial<typeof L>, key: string): void => updateStyle((s) => ({ ...s, lyrics: { ...s.lyrics, ...patch } }), 'ly-' + key);
+  return (
+    <>
+      <Group title={t('Font')}>
+        <Select
+          label={t('Typeface')}
+          value={L.fontFamily}
+          searchable
+          allowCustom
+          options={(fams.includes(L.fontFamily) ? fams : [L.fontFamily, ...fams]).map((f) => ({ value: f, label: f, font: f }))}
+          onChange={(v) => up({ fontFamily: v }, 'font')}
+        />
+        <Select
+          label={t('Weight')}
+          value={L.fontWeight}
+          options={[300, 400, 500, 600, 700, 800, 900].map((w) => ({ value: w, label: String(w) }))}
+          onChange={(v) => up({ fontWeight: v }, 'weight')}
+        />
+        <Slider label={t('Size')} value={L.fontSize} min={30} max={200} unit="px" onChange={(v) => up({ fontSize: v }, 'size')} hint={t('Measured on a 1080p frame and scaled to the export size.')} />
+        <Slider label={t('Letter spacing')} value={L.letterSpacing} min={-10} max={40} step={0.5} digits={1} unit="px" onChange={(v) => up({ letterSpacing: v }, 'ls')} />
+        <Slider label={t('Gap between lines')} value={L.lineGap} min={0} max={240} unit="px" onChange={(v) => up({ lineGap: v }, 'gap')} />
+      </Group>
+      <Group title={t('Colours')}>
+        <h4 className="sub-head">{t('Before It Is Sung')}</h4>
+        <LookFields look={L.unsung} onChange={(l) => up({ unsung: l }, 'unsung')} prefix="unsung" />
+        <h4 className="sub-head">{t('Sung')}</h4>
+        <LookFields look={L.sung} onChange={(l) => up({ sung: l }, 'sung')} prefix="sung" />
+        <Slider label={t('Text opacity')} value={Math.round(L.opacity * 100)} min={0} max={100} unit="%" onChange={(v) => up({ opacity: v / 100 }, 'op')} />
+      </Group>
+      <Group title={t('Shadow')} defaultOpen={false}>
+        <Toggle label={t('Drop shadow or glow')} checked={L.shadow.enabled} onChange={(v) => up({ shadow: { ...L.shadow, enabled: v } }, 'sh-on')} />
+        {L.shadow.enabled && (
+          <>
+            <ColorField label={t('Colour')} value={L.shadow.color} onChange={(v) => up({ shadow: { ...L.shadow, color: v } }, 'sh-c')} />
+            <Slider label={t('Blur')} value={L.shadow.blur} min={0} max={60} unit="px" onChange={(v) => up({ shadow: { ...L.shadow, blur: v } }, 'sh-b')} />
+            <Slider label={t('Offset X')} value={L.shadow.offsetX} min={-30} max={30} unit="px" onChange={(v) => up({ shadow: { ...L.shadow, offsetX: v } }, 'sh-x')} />
+            <Slider label={t('Offset Y')} value={L.shadow.offsetY} min={-30} max={30} unit="px" onChange={(v) => up({ shadow: { ...L.shadow, offsetY: v } }, 'sh-y')} />
+            <Slider label={t('Strength')} value={Math.round(L.shadow.opacity * 100)} min={0} max={100} unit="%" onChange={(v) => up({ shadow: { ...L.shadow, opacity: v / 100 } }, 'sh-o')} />
+          </>
+        )}
+      </Group>
+      <Group title={t('Position')}>
+        <Toggle
+          label={t('Same left and right margin')}
+          checked={L.linkMargins !== false}
+          onChange={(v) => up(v ? { linkMargins: true, marginRight: L.marginLeft } : { linkMargins: false }, 'link')}
+        />
+        {L.linkMargins !== false ? (
+          <Slider label={t('Left and right margin')} value={L.marginLeft} min={0} max={30} step={0.1} digits={1} unit="%" onChange={(v) => up({ marginLeft: v, marginRight: v }, 'mlr')} hint={t('Where the upper line starts and the lower line ends.')} />
+        ) : (
+          <>
+            <Slider label={t('Left margin')} value={L.marginLeft} min={0} max={30} step={0.1} digits={1} unit="%" onChange={(v) => up({ marginLeft: v }, 'ml')} hint={t('Where the upper line starts.')} />
+            <Slider label={t('Right margin')} value={L.marginRight} min={0} max={30} step={0.1} digits={1} unit="%" onChange={(v) => up({ marginRight: v }, 'mr')} hint={t('Where the lower line ends.')} />
+          </>
+        )}
+        <Slider label={t('Bottom margin')} value={L.marginBottom} min={0} max={60} step={0.1} digits={1} unit="%" onChange={(v) => up({ marginBottom: v }, 'mb')} />
+      </Group>
+      <Group title={t('Timing')} defaultOpen={false}>
+        <Slider label={t('Show before singing')} value={L.leadIn} min={0} max={8} step={0.1} digits={1} unit="s" onChange={(v) => up({ leadIn: v }, 'li')} hint={t('For the first line of a verse when the countdown is off.')} />
+        <Slider label={t('Keep after singing')} value={L.hold} min={0} max={5} step={0.1} digits={1} unit="s" onChange={(v) => up({ hold: v }, 'ho')} />
+        <Slider label={t('Pause that starts a new verse')} value={L.blockGap} min={1} max={20} step={0.5} digits={1} unit="s" onChange={(v) => up({ blockGap: v }, 'bg')} />
+      </Group>
+    </>
+  );
+}
+
+function CountdownPanel() {
+  const t = useT();
+  const cd = useStore((s) => s.project.style.countdown);
+  const tempo = useStore((s) => s.project.tempo);
+  const up = (patch: Partial<typeof cd>, key: string): void => updateStyle((s) => ({ ...s, countdown: { ...s.countdown, ...patch } }), 'cd-' + key);
+  return (
+    <>
+      <Group title={t('Countdown Dots')}>
+        <Toggle label={t('Show a countdown before each verse')} checked={cd.enabled} onChange={(v) => up({ enabled: v }, 'on')} />
+        <Segmented
+          label={t('Count in')}
+          value={cd.mode}
+          options={[
+            { value: 'beats', label: t('Beats') },
+            { value: 'seconds', label: t('Seconds') }
+          ]}
+          onChange={(v) => up({ mode: v }, 'mode')}
+        />
+        {cd.mode === 'beats' && (
+          <p className="hint clamp-2">{tempo ? t('Following the detected tempo, {bpm} BPM.', { bpm: tempo.bpm }) : t('No tempo yet. Run Analyse, or the dots fall back to seconds.')}</p>
+        )}
+        {cd.mode === 'seconds' && <Slider label={t('Seconds per dot')} value={cd.interval} min={0.25} max={3} step={0.05} digits={2} unit="s" onChange={(v) => up({ interval: v }, 'int')} />}
+        <Slider label={t('Dots')} value={cd.count} min={1} max={8} onChange={(v) => up({ count: Math.round(v) }, 'n')} />
+        <Slider label={t('Only after a pause of')} value={cd.minGap} min={1} max={20} step={0.5} digits={1} unit="s" onChange={(v) => up({ minGap: v }, 'gap')} />
+      </Group>
+      <Group title={t('Look')}>
+        <LookFields look={cd.look} onChange={(l) => up({ look: l }, 'look')} prefix="countdown" />
+        <Slider label={t('Opacity')} value={Math.round(cd.opacity * 100)} min={0} max={100} unit="%" onChange={(v) => up({ opacity: v / 100 }, 'op')} />
+        <Slider label={t('Dot size')} value={cd.dotSize} min={8} max={140} unit="px" onChange={(v) => up({ dotSize: v }, 'size')} />
+        <Slider label={t('Space between dots')} value={cd.dotSpacing} min={0} max={120} unit="px" onChange={(v) => up({ dotSpacing: v }, 'sp')} />
+        <Slider label={t('Space above the line')} value={cd.gapAboveLine} min={0} max={200} unit="px" onChange={(v) => up({ gapAboveLine: v }, 'above')} />
+      </Group>
+    </>
+  );
+}
+
+const TRANSITIONS: { value: LogoTransition; label: string }[] = [
+  { value: 'swing', label: 'Swing across (FITTO)' },
+  { value: 'slide', label: 'Slide in' },
+  { value: 'fade', label: 'Fade in' },
+  { value: 'zoom', label: 'Zoom in' },
+  { value: 'flip', label: 'Flip in' },
+  { value: 'drop', label: 'Drop and bounce' },
+  { value: 'spin', label: 'Spin in' },
+  { value: 'blur', label: 'Blur in' },
+  { value: 'none', label: 'Cut in' }
+];
+const EXITS: { value: LogoExit; label: string }[] = [
+  { value: 'stay', label: 'Stays on screen' },
+  { value: 'fade', label: 'Fade out' },
+  { value: 'slide', label: 'Slide out' },
+  { value: 'swing', label: 'Swing out' },
+  { value: 'zoom', label: 'Zoom out' },
+  { value: 'cut', label: 'Cut out' }
+];
+const EASINGS: { value: Easing; label: string }[] = [
+  { value: 'linear', label: 'Steady' },
+  { value: 'easeOutSine', label: 'Gentle stop' },
+  { value: 'easeOutCubic', label: 'Smooth stop' },
+  { value: 'easeOutQuint', label: 'Quick, then settle' },
+  { value: 'easeInOutCubic', label: 'Ease in and out' },
+  { value: 'easeOutBack', label: 'Overshoot' },
+  { value: 'easeOutBounce', label: 'Bounce' }
+];
+const ANCHORS: { value: Anchor; label: string }[] = [
+  { value: 'top-left', label: 'Top left' },
+  { value: 'top-centre', label: 'Top centre' },
+  { value: 'top-right', label: 'Top right' },
+  { value: 'centre', label: 'Centre' },
+  { value: 'bottom-left', label: 'Bottom left' },
+  { value: 'bottom-right', label: 'Bottom right' }
+];
+const SIDES: { value: Side; label: string }[] = [
+  { value: 'right', label: 'Right' },
+  { value: 'left', label: 'Left' },
+  { value: 'top', label: 'Top' },
+  { value: 'bottom', label: 'Bottom' }
+];
+
+function LogoPanel() {
+  const t = useT();
+  const lg = useStore((s) => s.project.style.logo);
+  const up = (patch: Partial<typeof lg>, key: string): void => updateStyle((s) => ({ ...s, logo: { ...s.logo, ...patch } }), 'lg-' + key);
+  const pick = async (): Promise<void> => {
+    const [p] = await kg.dialog.image();
+    if (p) up({ imagePath: p, enabled: true }, 'img');
+  };
+  const replay = (): void => {
+    player.seek(Math.max(0, lg.start - 0.3));
+    void player.play();
+  };
+  return (
+    <>
+      <Group title={t('Image')}>
+        <div className="logo-pick">
+          {lg.imagePath ? (
+            <>
+              <span className="asset-name" title={lg.imagePath}>
+                {lg.imagePath.split(/[\\/]/).pop()}
+              </span>
+              <button className="btn small w-72" onClick={() => void pick()}>
+                {t('Replace')}
+              </button>
+              <button className="btn ghost small icon-only" aria-label={t('Remove logo')} onClick={() => up({ imagePath: null, enabled: false }, 'img')}>
+                <Icon name="close" size={14} />
+              </button>
+            </>
+          ) : (
+            <button className="dropzone small" onClick={() => void pick()}>
+              <Icon name="image" size={18} />
+              <span>{t('Choose a logo image')}</span>
+              <small className="one-line">{t('PNG with transparency works best.')}</small>
+            </button>
+          )}
+        </div>
+        <Toggle label={t('Show logo')} checked={lg.enabled} disabled={!lg.imagePath} onChange={(v) => up({ enabled: v }, 'on')} />
+      </Group>
+      <Group title={t('Fly-In')} aside={lg.imagePath ? <button className="btn ghost small w-72" onClick={replay}>{t('Replay')}</button> : undefined}>
+        <Select label={t('Style')} value={lg.transition} options={TRANSITIONS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ transition: v }, 'tr')} />
+        {(lg.transition === 'swing' || lg.transition === 'slide') && (
+          <Select label={t('Direction')} value={lg.from} options={SIDES.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ from: v }, 'from')} />
+        )}
+        {lg.transition !== 'none' && lg.transition !== 'drop' && <Select label={t('Motion')} value={lg.easing} options={EASINGS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ easing: v }, 'ease')} />}
+        <Slider label={t('Starts at')} value={lg.start} min={0} max={30} step={0.1} digits={1} unit="s" onChange={(v) => up({ start: v }, 'start')} />
+        {lg.transition !== 'none' && <Slider label={t('Fly-in length')} value={lg.duration} min={0.1} max={10} step={0.1} digits={1} unit="s" onChange={(v) => up({ duration: v }, 'dur')} />}
+      </Group>
+      <Group title={t('Exit')}>
+        <Select label={t('Style')} value={lg.exit} options={EXITS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ exit: v }, 'exit')} />
+        {lg.exit !== 'stay' && (
+          <>
+            <Slider label={t('Stays for')} value={lg.hold} min={0} max={60} step={0.1} digits={1} unit="s" onChange={(v) => up({ hold: v }, 'hold')} />
+            {lg.exit !== 'cut' && <Slider label={t('Exit length')} value={lg.exitDuration} min={0.1} max={5} step={0.1} digits={1} unit="s" onChange={(v) => up({ exitDuration: v }, 'exd')} />}
+          </>
+        )}
+      </Group>
+      <Group title={t('Placement')}>
+        <Select label={t('Corner')} value={lg.anchor} options={ANCHORS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => up({ anchor: v }, 'anchor')} />
+        <Slider label={t('Height')} value={lg.height} min={2} max={60} step={0.1} digits={1} unit="%" onChange={(v) => up({ height: v }, 'h')} />
+        <Slider label={t('Side margin')} value={lg.marginX} min={0} max={30} step={0.1} digits={1} unit="%" onChange={(v) => up({ marginX: v }, 'mx')} />
+        <Slider label={t('Top or bottom margin')} value={lg.marginY} min={0} max={30} step={0.1} digits={1} unit="%" onChange={(v) => up({ marginY: v }, 'my')} />
+        <Slider label={t('Opacity')} value={Math.round(lg.opacity * 100)} min={0} max={100} unit="%" onChange={(v) => up({ opacity: v / 100 }, 'op')} />
+      </Group>
+    </>
+  );
+}
