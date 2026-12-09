@@ -422,8 +422,10 @@ function LogoPanel() {
             </span>
           }
         >
-          <TimeField label={t('Enters At')} value={e.in} onChange={(v) => setIn(e, v ?? 0)} onPlayhead={() => setIn(e, player.now())} />
-          <TimeField label={t('Exits At')} value={e.out} emptyText={t('End')} onChange={(v) => setOut(e, v)} onPlayhead={() => setOut(e, player.now())} />
+          <div className="time-pair">
+            <TimeField label={t('Enters At')} value={e.in} onChange={(v) => setIn(e, v ?? 0)} onPlayhead={() => setIn(e, player.now())} />
+            <TimeField label={t('Exits At')} value={e.out} emptyText={t('End')} onChange={(v) => setOut(e, v)} onPlayhead={() => setOut(e, player.now())} />
+          </div>
           {overlaps.has(i + 1) && <p className="hint clamp-2">{t('Starts before the previous entry has left, so two logos show at once.')}</p>}
         </Group>
       ))}
