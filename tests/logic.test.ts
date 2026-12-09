@@ -6,7 +6,7 @@ import { MixedFFT, hann, stft, istft, onsetEnvelope, estimateTempo, trackBeats }
 import { parseLyricsFile, tokenise, toLrc, lineText } from '../src/shared/lyrics';
 import { alignLyrics, needleman } from '../src/shared/align';
 import { planLines } from '../src/shared/render';
-import { BUILT_IN_STYLES } from '../src/shared/defaults';
+import { BUILT_IN_STYLES, emptyProject } from '../src/shared/defaults';
 
 function naiveDft(re: number[], im: number[], inverse: boolean): [number[], number[]] {
   const n = re.length;
@@ -141,7 +141,7 @@ test('needleman pairs identical sequences fully', () => {
 
 test('planLines alternates slots and adds a countdown to the first line', () => {
   const lines = parseLyricsFile('a.lrc', '[00:10.00]第一句\n[00:12.00]第二句\n[00:14.00]第三句\n[00:16.00]第四句\n[00:30.00]新段落\n').lines;
-  const plan = planLines(lines, BUILT_IN_STYLES[0]!, { bpm: 120, beats: Array.from({ length: 80 }, (_, i) => i * 0.5) });
+  const plan = planLines(lines, BUILT_IN_STYLES.find((s) => s.id === 'builtin-fitto')!, { bpm: 120, beats: Array.from({ length: 80 }, (_, i) => i * 0.5) });
   assert.deepEqual(plan.lines.map((p) => p.slot), [0, 1, 0, 1, 0]);
   const first = plan.lines[0]!;
   assert.ok(first.countdown);
@@ -166,4 +166,9 @@ test('manual tempo builds a beat grid through the first beat', () => {
   assert.equal(activeTempo(p)!.bpm, 60);
   assert.deepEqual(activeTempo(p)!.beats.slice(0, 3), [0.5, 1.5, 2.5]);
   assert.equal(activeTempo({ ...p, tempoMode: 'detected' })!.bpm, 99);
+});
+
+test('new projects start with the Default style', () => {
+  assert.equal(emptyProject('Test').style.name, 'Default');
+  assert.equal(emptyProject('Test').style.lyrics.fontFamily, 'Noto Sans HK');
 });

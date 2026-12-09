@@ -60,15 +60,9 @@ export const FITTO_LOGO: LogoStyle = {
   opacity: 1
 };
 
+export const DEFAULT_STYLE_ID = 'builtin-gold';
+
 export const BUILT_IN_STYLES: StyleProfile[] = [
-  {
-    id: 'builtin-fitto',
-    name: 'FITTO Karaoke Style',
-    builtIn: true,
-    lyrics: FITTO_LYRICS,
-    countdown: FITTO_COUNTDOWN,
-    logo: FITTO_LOGO
-  },
   {
     // id kept from the old "Gold ballad" so projects that used it still match
     id: 'builtin-gold',
@@ -83,6 +77,14 @@ export const BUILT_IN_STYLES: StyleProfile[] = [
     },
     countdown: { ...FITTO_COUNTDOWN, mode: 'seconds', look: { fill: '#F2B620', outline: '#3B2400', outlineWidth: 3 } },
     logo: { ...FITTO_LOGO, transition: 'fade', duration: 1.2, exit: 'fade' }
+  },
+  {
+    id: 'builtin-fitto',
+    name: 'FITTO Karaoke Style',
+    builtIn: true,
+    lyrics: FITTO_LYRICS,
+    countdown: FITTO_COUNTDOWN,
+    logo: FITTO_LOGO
   }
 ];
 
@@ -118,7 +120,8 @@ export function newId(prefix = ''): string {
 
 export function emptyProject(name: string): Project {
   const now = new Date().toISOString();
-  const base = BUILT_IN_STYLES[0]!;
+  // new projects start with the Default style
+  const base = BUILT_IN_STYLES.find((st) => st.id === DEFAULT_STYLE_ID) ?? BUILT_IN_STYLES[0]!;
   return {
     format: 'k-generator-project',
     version: 1,
