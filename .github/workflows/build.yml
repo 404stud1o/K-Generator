@@ -23,7 +23,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: node scripts/fetch-binaries.mjs
+      # downloads from several hosts; try again if one of them hiccups
+      - name: Fetch ffmpeg, whisper, yt-dlp and the model
+        shell: bash
+        run: for i in 1 2 3; do node scripts/fetch-binaries.mjs && exit 0; echo "retrying in 20 s"; sleep 20; done; exit 1
       - run: npm run build
       - run: npx electron-builder --win --x64 --publish never
       - uses: actions/upload-artifact@v4
@@ -51,7 +54,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: node scripts/fetch-binaries.mjs --platform darwin --arch ${{ matrix.arch }}
+      - name: Fetch ffmpeg, whisper, yt-dlp and the model
+        shell: bash
+        run: for i in 1 2 3; do node scripts/fetch-binaries.mjs --platform darwin --arch ${{ matrix.arch }} && exit 0; echo "retrying in 20 s"; sleep 20; done; exit 1
       - run: npm run build
       - run: npx electron-builder --mac dmg --${{ matrix.arch }} --publish never
       - uses: actions/upload-artifact@v4
@@ -70,7 +75,25 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      # published straight away: installed copies only see published releases as updates
       - uses: softprops/action-gh-release@v2
         with:
+          name: The K·Generator ${{ github.ref_name }}
           files: dist/*
-          draft: true
+          draft: false
+          body: |
+            Make karaoke videos on your own computer: bring a video or a YouTube link, import or write the lyrics, let the app time every word, style the lyrics, countdown and logo, and export up to 4K.
+
+            **Downloads**
+            - Windows (64-bit): `K-Generator-*-Windows-Setup.exe`. The installer offers the optional Vocal Isolation Add-On (about 30 MB).
+            - macOS, Apple Silicon: `K-Generator-*-macOS-arm64.dmg`
+            - macOS, Intel: `K-Generator-*-macOS-x64.dmg`
+
+            **First launch**
+            - Windows may show "Windows protected your PC" because the installer is not code-signed yet: choose More info, then Run anyway.
+            - macOS: the app is not notarised yet, so right-click it in Applications and choose Open the first time.
+
+            **Updates**
+            On Windows the app downloads new versions itself and installs them when you restart. On macOS it tells you when a new version is out and opens this page.
+
+            © 2026, 404 Studio.
