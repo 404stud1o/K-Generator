@@ -34,7 +34,7 @@ export async function confirmDiscard(): Promise<boolean> {
     message: t('Your changes will be lost if you do not save them.'),
     buttons: [
       { id: 'save', label: t('Save'), kind: 'primary' },
-      { id: 'discard', label: t('Do Not Save') },
+      { id: 'discard', label: t('Discard') },
       { id: 'cancel', label: t('Cancel'), kind: 'ghost' }
     ],
     cancelId: 'cancel'

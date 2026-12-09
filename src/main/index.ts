@@ -64,7 +64,7 @@ function createWindow(): void {
       if (!win || win.isDestroyed()) return;
       const choice = dialog.showMessageBoxSync(win, {
         type: 'question',
-        buttons: ['Close Without Saving', 'Cancel'],
+        buttons: ['Discard', 'Cancel'],
         defaultId: 1,
         cancelId: 1,
         message: 'This project has unsaved changes.',

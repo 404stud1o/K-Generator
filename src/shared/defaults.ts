@@ -70,27 +70,13 @@ export const BUILT_IN_STYLES: StyleProfile[] = [
     logo: FITTO_LOGO
   },
   {
-    id: 'builtin-neon',
-    name: 'Neon pink',
+    // id kept from the old "Gold ballad" so projects that used it still match
+    id: 'builtin-gold',
+    name: 'Default',
     builtIn: true,
     lyrics: {
       ...FITTO_LYRICS,
       fontFamily: 'Noto Sans HK',
-      fontWeight: 700,
-      fontSize: 84,
-      unsung: { fill: '#FFFFFF', outline: '#2A0A1F', outlineWidth: 4 },
-      sung: { fill: '#FF3D8B', outline: '#FFFFFF', outlineWidth: 4 },
-      shadow: { enabled: true, color: '#FF3D8B', blur: 18, offsetX: 0, offsetY: 0, opacity: 0.55 }
-    },
-    countdown: { ...FITTO_COUNTDOWN, look: { fill: '#FF3D8B', outline: '#FFFFFF', outlineWidth: 3 } },
-    logo: { ...FITTO_LOGO, transition: 'zoom', easing: 'easeOutBack', duration: 0.8, exit: 'stay' }
-  },
-  {
-    id: 'builtin-gold',
-    name: 'Gold ballad',
-    builtIn: true,
-    lyrics: {
-      ...FITTO_LYRICS,
       fontWeight: 700,
       unsung: { fill: '#FFFFFF', outline: '#3B2400', outlineWidth: 4 },
       sung: { fill: '#F2B620', outline: '#3B2400', outlineWidth: 4 }
