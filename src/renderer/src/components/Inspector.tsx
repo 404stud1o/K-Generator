@@ -252,7 +252,7 @@ function CountdownPanel() {
 }
 
 const TRANSITIONS: { value: LogoTransition; label: string }[] = [
-  { value: 'swing', label: 'Swing across (FITTO)' },
+  { value: 'swing', label: 'Swing across' },
   { value: 'slide', label: 'Slide in' },
   { value: 'fade', label: 'Fade in' },
   { value: 'zoom', label: 'Zoom in' },

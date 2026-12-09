@@ -63,7 +63,7 @@ export const FITTO_LOGO: LogoStyle = {
 export const BUILT_IN_STYLES: StyleProfile[] = [
   {
     id: 'builtin-fitto',
-    name: 'FITTO classic',
+    name: 'FITTO Karaoke Style',
     builtIn: true,
     lyrics: FITTO_LYRICS,
     countdown: FITTO_COUNTDOWN,

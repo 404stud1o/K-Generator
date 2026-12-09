@@ -2019,6 +2019,15 @@ input[type='range']:active::-webkit-slider-thumb {
   font-weight: 600;
 }
 
+/* a heading beside a button takes the spare width, so its box is the same in every language */
+.settings-section .block-head h3 {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .settings-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
